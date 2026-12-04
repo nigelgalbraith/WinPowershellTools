@@ -4,8 +4,7 @@
     # ==================================================
 
     'TOOL_TYPE' = 'WINDOWS SECURITY CONFIGURATION'
-    'DESCRIPTION' = 'Inspect, configure and manage Microsoft Defender and SmartScreen protections.'
-    'CONFIG_PATH' = 'config/SecurityConfig.json'
+    'DESCRIPTION' = 'Manage SmartScreen, view Defender status and access Windows Security settings.'
     'CONFIG_DOC' = 'doc/SecurityDoc.json'
     'REQUIRES_ADMIN' = $true
     'MODULE' = 'modules/SecurityUtils.psm1'
