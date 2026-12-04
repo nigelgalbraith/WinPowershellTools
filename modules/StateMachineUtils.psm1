@@ -295,25 +295,70 @@ function Invoke-ToolMenu {
         [string]$ReturnPrompt,
         [int]$ErrorDelay
     )
-    $options = [ordered]@{}
-    $colors = @{}
-    $groups = @{}
-    foreach ($key in ($Definition.ACTIONS.Keys | Where-Object { $_ -ne '0' } | Sort-Object { [int]$_ })) {
-        $action = $Definition.ACTIONS[$key]
-        $options[$key] = $action.Name
-        $colors[$key] = $action.Color
-        if (-not [string]::IsNullOrWhiteSpace($action.Group)) {
-            $groups[$key] = $action.Group
+    $actionKeys = @($Definition.ACTIONS.Keys | Where-Object { $_ -ne '0' } | Sort-Object { [int]$_ })
+    $groups = [ordered]@{}
+    $hasGroups = $false
+    foreach ($key in $actionKeys) {
+        if (-not [string]::IsNullOrWhiteSpace($Definition.ACTIONS[$key].Group)) {
+            $hasGroups = $true
+            break
         }
     }
-    $options['H'] = 'View configuration help'
-    $colors['H'] = 'Cyan'
-    $options['0'] = $Definition.ACTIONS['0'].Name
-    $colors['0'] = $Definition.ACTIONS['0'].Color
-    if (-not [string]::IsNullOrWhiteSpace($Definition.ACTIONS['0'].Group)) {
-        $groups['0'] = $Definition.ACTIONS['0'].Group
+    if ($hasGroups) {
+        foreach ($key in $actionKeys) {
+            $group = [string]$Definition.ACTIONS[$key].Group
+            if ([string]::IsNullOrWhiteSpace($group)) {
+                $group = 'GENERAL OPERATIONS'
+            }
+            if (-not $groups.Contains($group)) {
+                $groups[$group] = @()
+            }
+            $groups[$group] += $key
+        }
     }
+    $currentGroup = $null
     while ($true) {
+        $options = [ordered]@{}
+        $colors = @{}
+        $actionMap = @{}
+        $groupMap = @{}
+        $title = $Definition.TOOL_TYPE
+        $number = 1
+        if ($hasGroups -and $null -eq $currentGroup) {
+            foreach ($group in $groups.Keys) {
+                $option = [string]$number
+                $options[$option] = $group
+                $colors[$option] = 'White'
+                $groupMap[$option] = $group
+                $number++
+            }
+        }
+        elseif ($hasGroups) {
+            $title = $currentGroup
+            foreach ($key in $groups[$currentGroup]) {
+                $option = [string]$number
+                $options[$option] = $Definition.ACTIONS[$key].Name
+                $colors[$option] = $Definition.ACTIONS[$key].Color
+                $actionMap[$option] = $key
+                $number++
+            }
+        }
+        else {
+            foreach ($key in $actionKeys) {
+                $options[$key] = $Definition.ACTIONS[$key].Name
+                $colors[$key] = $Definition.ACTIONS[$key].Color
+                $actionMap[$key] = $key
+            }
+        }
+        if ($null -eq $currentGroup) {
+            $options['H'] = 'View configuration help'
+            $colors['H'] = 'Cyan'
+            $options['0'] = $Definition.ACTIONS['0'].Name
+        }
+        else {
+            $options['0'] = 'Return to group selection'
+        }
+        $colors['0'] = $Definition.ACTIONS['0'].Color
         $status = [ordered]@{}
         try {
             $statusCommand = $Definition.STATUS_FN_CONFIG.Command
@@ -332,24 +377,31 @@ function Invoke-ToolMenu {
             }
         }
         Show-Menu `
-            -Title $Definition.TOOL_TYPE `
+            -Title $title `
             -Width $Config.MenuWidth `
             -Options $options `
             -Colors $colors `
-            -Status $status `
-            -Groups $groups
+            -Status $status
         $choice = ([string](Read-Host $SelectionPrompt)).Trim()
         if ($choice -eq '0') {
+            if ($null -ne $currentGroup) {
+                $currentGroup = $null
+                continue
+            }
             return
         }
+        if ($groupMap.ContainsKey($choice)) {
+            $currentGroup = $groupMap[$choice]
+            continue
+        }
         try {
-            if ($choice -eq 'H') {
+            if ($choice -eq 'H' -and $null -eq $currentGroup) {
                 Show-ToolConfigDoc `
                     -Root $Root `
                     -Definition $Definition
             }
-            elseif ($Definition.ACTIONS.ContainsKey($choice)) {
-                $action = $Definition.ACTIONS[$choice]
+            elseif ($actionMap.ContainsKey($choice)) {
+                $action = $Definition.ACTIONS[$actionMap[$choice]]
                 if ($action.Confirm -and -not (Confirm-Operation -Message $action.Confirm -Prompt $Config.ConfirmPrompt -Response $Config.ConfirmResponse)) {
                     continue
                 }
