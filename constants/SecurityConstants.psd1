@@ -151,162 +151,66 @@
             'ExecuteState' = 'ENABLE_BEHAVIOUR'
         }
         '5' = @{
-            'Name' = 'Enable downloaded file scanning'
-            'Color' = 'Green'
-            'Confirm' = 'Enable downloaded file scanning?'
-            'ExecuteState' = 'ENABLE_IOAV'
-        }
-        '6' = @{
-            'Name' = 'Enable script scanning'
-            'Color' = 'Green'
-            'Confirm' = 'Enable script scanning?'
-            'ExecuteState' = 'ENABLE_SCRIPT'
-        }
-        '7' = @{
-            'Name' = 'Enable block at first sight'
-            'Color' = 'Green'
-            'Confirm' = 'Enable block at first sight?'
-            'ExecuteState' = 'ENABLE_FIRSTSEEN'
-        }
-        '8' = @{
-            'Name' = 'Enable archive scanning'
-            'Color' = 'Green'
-            'Confirm' = 'Enable archive scanning?'
-            'ExecuteState' = 'ENABLE_ARCHIVE'
-        }
-        '9' = @{
-            'Name' = 'Enable cloud-delivered protection'
-            'Color' = 'Green'
-            'Confirm' = 'Enable cloud-delivered protection?'
-            'ExecuteState' = 'ENABLE_MAPS'
-        }
-        '10' = @{
-            'Name' = 'Enable automatic sample submission'
-            'Color' = 'Green'
-            'Confirm' = 'Enable automatic submission of safe samples?'
-            'ExecuteState' = 'ENABLE_SAMPLES'
-        }
-        '11' = @{
-            'Name' = 'Enable potentially unwanted application protection'
-            'Color' = 'Green'
-            'Confirm' = 'Enable potentially unwanted application protection?'
-            'ExecuteState' = 'ENABLE_PUA'
-        }
-        '12' = @{
             'Name' = 'Enable Windows SmartScreen'
             'Color' = 'Green'
             'Confirm' = 'Enable Windows SmartScreen?'
             'ExecuteState' = 'ENABLE_WINDOWS_SMARTSCREEN'
         }
-        '13' = @{
+        '6' = @{
             'Name' = 'Enable Edge SmartScreen'
             'Color' = 'Green'
             'Confirm' = 'Enable Edge SmartScreen?'
             'ExecuteState' = 'ENABLE_EDGE_SMARTSCREEN'
         }
-        '14' = @{
-            'Name' = 'Enable Edge PUA protection'
+        '7' = @{
+            'Name' = 'Enable ALL basic protections'
             'Color' = 'Green'
-            'Confirm' = 'Enable Edge PUA protection?'
-            'ExecuteState' = 'ENABLE_EDGE_PUA'
-        }
-        '15' = @{
-            'Name' = 'Enable ALL security protections'
-            'Color' = 'Green'
-            'Confirm' = 'Back up current settings and enable all configured security protections?'
+            'Confirm' = 'Back up current settings and enable all basic protections?'
             'ExecuteState' = 'ENABLE_ALL'
         }
-        '16' = @{
+        '8' = @{
             'Name' = 'Disable real-time protection'
             'Color' = 'Red'
             'Confirm' = 'Disable real-time protection?'
             'ExecuteState' = 'DISABLE_REALTIME'
         }
-        '17' = @{
+        '9' = @{
             'Name' = 'Disable behaviour monitoring'
             'Color' = 'Red'
             'Confirm' = 'Disable behaviour monitoring?'
             'ExecuteState' = 'DISABLE_BEHAVIOUR'
         }
-        '18' = @{
-            'Name' = 'Disable downloaded file scanning'
-            'Color' = 'Red'
-            'Confirm' = 'Disable downloaded file scanning?'
-            'ExecuteState' = 'DISABLE_IOAV'
-        }
-        '19' = @{
-            'Name' = 'Disable script scanning'
-            'Color' = 'Red'
-            'Confirm' = 'Disable script scanning?'
-            'ExecuteState' = 'DISABLE_SCRIPT'
-        }
-        '20' = @{
-            'Name' = 'Disable block at first sight'
-            'Color' = 'Red'
-            'Confirm' = 'Disable block at first sight?'
-            'ExecuteState' = 'DISABLE_FIRSTSEEN'
-        }
-        '21' = @{
-            'Name' = 'Disable archive scanning'
-            'Color' = 'Red'
-            'Confirm' = 'Disable archive scanning?'
-            'ExecuteState' = 'DISABLE_ARCHIVE'
-        }
-        '22' = @{
-            'Name' = 'Disable cloud-delivered protection'
-            'Color' = 'Red'
-            'Confirm' = 'Disable cloud-delivered protection?'
-            'ExecuteState' = 'DISABLE_MAPS'
-        }
-        '23' = @{
-            'Name' = 'Disable automatic sample submission'
-            'Color' = 'Red'
-            'Confirm' = 'Disable automatic submission of safe samples?'
-            'ExecuteState' = 'DISABLE_SAMPLES'
-        }
-        '24' = @{
-            'Name' = 'Disable potentially unwanted application protection'
-            'Color' = 'Red'
-            'Confirm' = 'Disable potentially unwanted application protection?'
-            'ExecuteState' = 'DISABLE_PUA'
-        }
-        '25' = @{
+        '10' = @{
             'Name' = 'Disable Windows SmartScreen'
             'Color' = 'Red'
             'Confirm' = 'Disable Windows SmartScreen?'
             'ExecuteState' = 'DISABLE_WINDOWS_SMARTSCREEN'
         }
-        '26' = @{
+        '11' = @{
             'Name' = 'Disable Edge SmartScreen'
             'Color' = 'Red'
             'Confirm' = 'Disable Edge SmartScreen?'
             'ExecuteState' = 'DISABLE_EDGE_SMARTSCREEN'
         }
-        '27' = @{
-            'Name' = 'Disable Edge PUA protection'
+        '12' = @{
+            'Name' = 'Disable ALL basic protections'
             'Color' = 'Red'
-            'Confirm' = 'Disable Edge PUA protection?'
-            'ExecuteState' = 'DISABLE_EDGE_PUA'
-        }
-        '28' = @{
-            'Name' = 'Disable ALL security protections'
-            'Color' = 'Red'
-            'Confirm' = 'Back up current settings and disable all configured security protections?'
+            'Confirm' = 'Back up current settings and disable all basic protections?'
             'ExecuteState' = 'DISABLE_ALL'
         }
-        '29' = @{
+        '13' = @{
             'Name' = 'Manage Windows Security protections'
             'Color' = 'Yellow'
             'Confirm' = $null
             'ExecuteState' = 'SETTINGS'
         }
-        '30' = @{
+        '14' = @{
             'Name' = 'Back up security configuration'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'BACKUP'
         }
-        '31' = @{
+        '15' = @{
             'Name' = 'Open backup folder'
             'Color' = 'White'
             'Confirm' = $null
@@ -382,62 +286,6 @@
             }
             'Output' = 'Host'
         }
-        'ENABLE_IOAV' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableIOAVProtection'
-            }
-            'Output' = 'Host'
-        }
-        'ENABLE_SCRIPT' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableScriptScanning'
-            }
-            'Output' = 'Host'
-        }
-        'ENABLE_FIRSTSEEN' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableBlockAtFirstSeen'
-            }
-            'Output' = 'Host'
-        }
-        'ENABLE_ARCHIVE' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableArchiveScanning'
-            }
-            'Output' = 'Host'
-        }
-        'ENABLE_MAPS' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'MAPSReporting'
-            }
-            'Output' = 'Host'
-        }
-        'ENABLE_SAMPLES' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'SubmitSamplesConsent'
-            }
-            'Output' = 'Host'
-        }
-        'ENABLE_PUA' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'PUAProtection'
-            }
-            'Output' = 'Host'
-        }
 
         # --------------------------------------------------
         # DISABLE DEFENDER PROTECTION STEPS
@@ -456,62 +304,6 @@
             'Args' = @{
                 'Config' = '@config'
                 'Setting' = 'DisableBehaviorMonitoring'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_IOAV' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableIOAVProtection'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_SCRIPT' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableScriptScanning'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_FIRSTSEEN' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableBlockAtFirstSeen'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_ARCHIVE' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableArchiveScanning'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_MAPS' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'MAPSReporting'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_SAMPLES' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'SubmitSamplesConsent'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_PUA' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'PUAProtection'
             }
             'Output' = 'Host'
         }
@@ -536,14 +328,6 @@
             }
             'Output' = 'Host'
         }
-        'ENABLE_EDGE_PUA' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'SmartScreenPuaEnabled'
-            }
-            'Output' = 'Host'
-        }
 
         # --------------------------------------------------
         # DISABLE SMARTSCREEN PROTECTION STEPS
@@ -562,14 +346,6 @@
             'Args' = @{
                 'Config' = '@config'
                 'Setting' = 'SmartScreenEnabled'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_EDGE_PUA' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'SmartScreenPuaEnabled'
             }
             'Output' = 'Host'
         }
@@ -645,41 +421,6 @@
             'ENABLE_BEHAVIOUR'
             'SHOW_DEFENDER'
         )
-        'ENABLE_IOAV' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_IOAV'
-            'SHOW_DEFENDER'
-        )
-        'ENABLE_SCRIPT' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_SCRIPT'
-            'SHOW_DEFENDER'
-        )
-        'ENABLE_FIRSTSEEN' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_FIRSTSEEN'
-            'SHOW_DEFENDER'
-        )
-        'ENABLE_ARCHIVE' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_ARCHIVE'
-            'SHOW_DEFENDER'
-        )
-        'ENABLE_MAPS' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_MAPS'
-            'SHOW_DEFENDER'
-        )
-        'ENABLE_SAMPLES' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_SAMPLES'
-            'SHOW_DEFENDER'
-        )
-        'ENABLE_PUA' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_PUA'
-            'SHOW_DEFENDER'
-        )
 
         # --------------------------------------------------
         # DISABLE DEFENDER PROTECTION PIPELINES
@@ -693,41 +434,6 @@
         'DISABLE_BEHAVIOUR' = @(
             'BACKUP_CONFIGURATION'
             'DISABLE_BEHAVIOUR'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_IOAV' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_IOAV'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_SCRIPT' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_SCRIPT'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_FIRSTSEEN' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_FIRSTSEEN'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_ARCHIVE' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_ARCHIVE'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_MAPS' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_MAPS'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_SAMPLES' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_SAMPLES'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_PUA' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_PUA'
             'SHOW_DEFENDER'
         )
 
@@ -745,11 +451,6 @@
             'ENABLE_EDGE_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
         )
-        'ENABLE_EDGE_PUA' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_EDGE_PUA'
-            'SHOW_SMARTSCREEN'
-        )
 
         # --------------------------------------------------
         # DISABLE SMARTSCREEN PROTECTION PIPELINES
@@ -765,11 +466,6 @@
             'DISABLE_EDGE_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
         )
-        'DISABLE_EDGE_PUA' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_EDGE_PUA'
-            'SHOW_SMARTSCREEN'
-        )
 
         # --------------------------------------------------
         # COMBINED PROTECTION PIPELINES
@@ -777,18 +473,10 @@
 
         'ENABLE_ALL' = @(
             'BACKUP_CONFIGURATION'
-            'ENABLE_MAPS'
-            'ENABLE_SAMPLES'
             'ENABLE_REALTIME'
             'ENABLE_BEHAVIOUR'
-            'ENABLE_IOAV'
-            'ENABLE_SCRIPT'
-            'ENABLE_FIRSTSEEN'
-            'ENABLE_ARCHIVE'
-            'ENABLE_PUA'
             'ENABLE_WINDOWS_SMARTSCREEN'
             'ENABLE_EDGE_SMARTSCREEN'
-            'ENABLE_EDGE_PUA'
             'SHOW_DEFENDER'
             'SHOW_SMARTSCREEN'
             'SHOW_POLICY_VALUES'
@@ -796,18 +484,10 @@
         )
         'DISABLE_ALL' = @(
             'BACKUP_CONFIGURATION'
-            'DISABLE_MAPS'
-            'DISABLE_SAMPLES'
             'DISABLE_REALTIME'
             'DISABLE_BEHAVIOUR'
-            'DISABLE_IOAV'
-            'DISABLE_SCRIPT'
-            'DISABLE_FIRSTSEEN'
-            'DISABLE_ARCHIVE'
-            'DISABLE_PUA'
             'DISABLE_WINDOWS_SMARTSCREEN'
             'DISABLE_EDGE_SMARTSCREEN'
-            'DISABLE_EDGE_PUA'
             'SHOW_DEFENDER'
             'SHOW_SMARTSCREEN'
             'SHOW_POLICY_VALUES'
