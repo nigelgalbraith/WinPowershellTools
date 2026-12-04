@@ -1,3 +1,4 @@
+
 @{
     # ==================================================
     # TOOL DEFINITION
@@ -149,45 +150,71 @@
             'Confirm' = $null
             'ExecuteState' = 'SMARTSCREEN'
         }
-
-        # --------------------------------------------------
-        # SMARTSCREEN PROTECTION ACTIONS
-        # --------------------------------------------------
-
         '3' = @{
+            'Name' = 'View ALL security status'
+            'Group' = 'STATUS AND INFORMATION'
+            'Color' = 'White'
+            'Confirm' = $null
+            'ExecuteState' = 'STATUS_ALL'
+        }
+
+        # --------------------------------------------------
+        # ENABLE SMARTSCREEN PROTECTION ACTIONS
+        # --------------------------------------------------
+
+        '4' = @{
             'Name' = 'Enable Windows SmartScreen'
-            'Group' = 'SMARTSCREEN PROTECTION'
+            'Group' = 'SMARTSCREEN PROTECTION\ENABLE PROTECTION'
             'Color' = 'Green'
             'Confirm' = 'Enable Windows SmartScreen?'
             'ExecuteState' = 'ENABLE_WINDOWS_SMARTSCREEN'
         }
-        '4' = @{
-            'Name' = 'Disable Windows SmartScreen'
-            'Group' = 'SMARTSCREEN PROTECTION'
-            'Color' = 'Red'
-            'Confirm' = 'Disable Windows SmartScreen?'
-            'ExecuteState' = 'DISABLE_WINDOWS_SMARTSCREEN'
-        }
         '5' = @{
             'Name' = 'Enable Edge SmartScreen'
-            'Group' = 'SMARTSCREEN PROTECTION'
+            'Group' = 'SMARTSCREEN PROTECTION\ENABLE PROTECTION'
             'Color' = 'Green'
             'Confirm' = 'Enable Edge SmartScreen?'
             'ExecuteState' = 'ENABLE_EDGE_SMARTSCREEN'
         }
         '6' = @{
+            'Name' = 'Enable ALL SmartScreen protections'
+            'Group' = 'SMARTSCREEN PROTECTION\ENABLE PROTECTION'
+            'Color' = 'Green'
+            'Confirm' = 'Back up current settings and enable all SmartScreen protections?'
+            'ExecuteState' = 'ENABLE_ALL'
+        }
+
+        # --------------------------------------------------
+        # DISABLE SMARTSCREEN PROTECTION ACTIONS
+        # --------------------------------------------------
+
+        '7' = @{
+            'Name' = 'Disable Windows SmartScreen'
+            'Group' = 'SMARTSCREEN PROTECTION\DISABLE PROTECTION'
+            'Color' = 'Red'
+            'Confirm' = 'Disable Windows SmartScreen?'
+            'ExecuteState' = 'DISABLE_WINDOWS_SMARTSCREEN'
+        }
+        '8' = @{
             'Name' = 'Disable Edge SmartScreen'
-            'Group' = 'SMARTSCREEN PROTECTION'
+            'Group' = 'SMARTSCREEN PROTECTION\DISABLE PROTECTION'
             'Color' = 'Red'
             'Confirm' = 'Disable Edge SmartScreen?'
             'ExecuteState' = 'DISABLE_EDGE_SMARTSCREEN'
+        }
+        '9' = @{
+            'Name' = 'Disable ALL SmartScreen protections'
+            'Group' = 'SMARTSCREEN PROTECTION\DISABLE PROTECTION'
+            'Color' = 'Red'
+            'Confirm' = 'Back up current settings and disable all SmartScreen protections?'
+            'ExecuteState' = 'DISABLE_ALL'
         }
 
         # --------------------------------------------------
         # CONFIGURATION BACKUP ACTIONS
         # --------------------------------------------------
 
-        '7' = @{
+        '10' = @{
             'Name' = 'Back up security configuration'
             'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'White'
@@ -196,29 +223,10 @@
         }
 
         # --------------------------------------------------
-        # COMBINED PROTECTION ACTIONS
-        # --------------------------------------------------
-
-        '8' = @{
-            'Name' = 'Enable ALL SmartScreen protections'
-            'Group' = 'COMBINED OPERATIONS'
-            'Color' = 'Green'
-            'Confirm' = 'Back up current settings and enable all SmartScreen protections?'
-            'ExecuteState' = 'ENABLE_ALL'
-        }
-        '9' = @{
-            'Name' = 'Disable ALL SmartScreen protections'
-            'Group' = 'COMBINED OPERATIONS'
-            'Color' = 'Red'
-            'Confirm' = 'Back up current settings and disable all SmartScreen protections?'
-            'ExecuteState' = 'DISABLE_ALL'
-        }
-
-        # --------------------------------------------------
         # SYSTEM SETTINGS ACTIONS
         # --------------------------------------------------
 
-        '10' = @{
+        '11' = @{
             'Name' = 'Manage Windows Security protections (incl. Smart App Control)'
             'Group' = 'GENERAL OPERATIONS'
             'Color' = 'Yellow'
@@ -230,7 +238,7 @@
         # FILE MANAGEMENT ACTIONS
         # --------------------------------------------------
 
-        '11' = @{
+        '12' = @{
             'Name' = 'Open backup folder'
             'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
@@ -293,7 +301,7 @@
         }
 
         # --------------------------------------------------
-        # SMARTSCREEN PROTECTION STEPS
+        # ENABLE SMARTSCREEN PROTECTION STEPS
         # --------------------------------------------------
 
         'ENABLE_WINDOWS_SMARTSCREEN' = @{
@@ -390,9 +398,15 @@
             'SHOW_POLICY_VALUES'
             'SHOW_POLICY_WARNING'
         )
+        'STATUS_ALL' = @(
+            'SHOW_DEFENDER'
+            'SHOW_SMARTSCREEN'
+            'SHOW_POLICY_VALUES'
+            'SHOW_POLICY_WARNING'
+        )
 
         # --------------------------------------------------
-        # SMARTSCREEN PROTECTION PIPELINES
+        # ENABLE SMARTSCREEN PROTECTION PIPELINES
         # --------------------------------------------------
 
         'ENABLE_WINDOWS_SMARTSCREEN' = @(
@@ -404,6 +418,14 @@
             'BACKUP_CONFIGURATION'
             'ENABLE_EDGE_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
+        )
+        'ENABLE_ALL' = @(
+            'BACKUP_CONFIGURATION'
+            'ENABLE_WINDOWS_SMARTSCREEN'
+            'ENABLE_EDGE_SMARTSCREEN'
+            'SHOW_SMARTSCREEN'
+            'SHOW_POLICY_VALUES'
+            'SHOW_POLICY_WARNING'
         )
 
         # --------------------------------------------------
@@ -419,19 +441,6 @@
             'BACKUP_CONFIGURATION'
             'DISABLE_EDGE_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
-        )
-
-        # --------------------------------------------------
-        # COMBINED PROTECTION PIPELINES
-        # --------------------------------------------------
-
-        'ENABLE_ALL' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_WINDOWS_SMARTSCREEN'
-            'ENABLE_EDGE_SMARTSCREEN'
-            'SHOW_SMARTSCREEN'
-            'SHOW_POLICY_VALUES'
-            'SHOW_POLICY_WARNING'
         )
         'DISABLE_ALL' = @(
             'BACKUP_CONFIGURATION'

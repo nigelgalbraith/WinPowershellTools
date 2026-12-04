@@ -1,3 +1,4 @@
+
 #requires -Version 5.1
 
 # ==================================================
@@ -196,6 +197,13 @@ function Test-ToolDefinition {
             if ($null -ne $action.Group -and $action.Group -isnot [string]) {
                 throw "Invalid menu group for action $key."
             }
+            if (-not [string]::IsNullOrWhiteSpace($action.Group)) {
+                foreach ($group in ($action.Group -split '\\')) {
+                    if ([string]::IsNullOrWhiteSpace($group) -or $group -ne $group.Trim()) {
+                        throw "Invalid menu group path for action $key."
+                    }
+                }
+            }
         }
         if ($key -eq '0') {
             continue
@@ -206,6 +214,11 @@ function Test-ToolDefinition {
         $state = $action.ExecuteState
         if (-not $state -or -not $Definition.PIPELINE_STATES.ContainsKey($state)) {
             throw "Missing pipeline for action $key."
+        }
+        if ($action.ContainsKey('TargetSelection')) {
+            Test-ToolTargetSelection `
+                -Selection $action.TargetSelection `
+                -Config $Config
         }
     }
     $steps = @()
@@ -283,6 +296,97 @@ function Invoke-ToolPipeline {
 
 
 # ==================================================
+# TARGET SELECTION
+# ==================================================
+
+function Test-ToolTargetSelection {
+    param(
+        [hashtable]$Selection,
+        [hashtable]$Config
+    )
+    if ($null -eq $Selection) {
+        throw 'Target selection configuration is missing.'
+    }
+    foreach ($key in @('Title', 'Command', 'ConfigKey', 'AllLabel')) {
+        if ($Selection[$key] -isnot [string] -or [string]::IsNullOrWhiteSpace($Selection[$key])) {
+            throw "Invalid target selection field: $key"
+        }
+    }
+    if ($Selection.Args -isnot [hashtable]) {
+        throw 'Invalid target selection arguments.'
+    }
+    if (-not $Config.ContainsKey($Selection.ConfigKey)) {
+        throw "Unknown target selection configuration key: $($Selection.ConfigKey)"
+    }
+    if ($Config[$Selection.ConfigKey] -isnot [array]) {
+        throw "Target selection configuration must be an array: $($Selection.ConfigKey)"
+    }
+    $null = Get-Command -Name $Selection.Command -ErrorAction Stop
+    $null = Resolve-ToolArguments `
+        -Arguments $Selection.Args `
+        -Config $Config
+}
+
+
+function Select-ToolTargets {
+    param(
+        [hashtable]$Selection,
+        [hashtable]$Config,
+        [string]$Prompt = 'Select an option'
+    )
+    $ErrorActionPreference = 'Stop'
+    $command = $Selection.Command
+    $arguments = Resolve-ToolArguments `
+        -Arguments $Selection.Args `
+        -Config $Config
+    $targets = @(& $command @arguments)
+    foreach ($target in $targets) {
+        if ($target -isnot [string] -or [string]::IsNullOrWhiteSpace($target)) {
+            throw 'Target discovery must return non-empty strings.'
+        }
+    }
+    $targets = @($targets | Sort-Object -Unique)
+    $options = [ordered]@{}
+    $colors = @{}
+    for ($i = 0; $i -lt $targets.Count; $i++) {
+        $key = [string]($i + 1)
+        $options[$key] = $targets[$i]
+        $colors[$key] = 'White'
+    }
+    $allOption = $null
+    if ($targets.Count -gt 0) {
+        $allOption = [string]($targets.Count + 1)
+        $options[$allOption] = $Selection.AllLabel
+        $colors[$allOption] = 'Yellow'
+    }
+    $options['0'] = 'Return to previous menu'
+    $colors['0'] = 'Red'
+    while ($true) {
+        Show-Menu `
+            -Title $Selection.Title `
+            -Width $Config.MenuWidth `
+            -Options $options `
+            -Colors $colors
+        if ($targets.Count -eq 0) {
+            Write-Host 'No available targets found.' -ForegroundColor Yellow
+        }
+        $choice = ([string](Read-Host $Prompt)).Trim()
+        if ($choice -eq '0') {
+            return
+        }
+        if ($null -ne $allOption -and $choice -eq $allOption) {
+            return $targets
+        }
+        if ($options.Contains($choice)) {
+            return $targets[([int]$choice - 1)]
+        }
+        Write-Host 'Invalid selection.' -ForegroundColor Yellow
+        Start-Sleep -Seconds 2
+    }
+}
+
+
+# ==================================================
 # MENU EXECUTION
 # ==================================================
 
@@ -292,57 +396,77 @@ function Get-ToolMenu {
         [string]$CurrentGroup
     )
     $actionKeys = @($Definition.ACTIONS.Keys | Where-Object { $_ -ne '0' } | Sort-Object { [int]$_ })
-    $groups = [ordered]@{}
+    $options = [ordered]@{}
+    $colors = @{}
+    $actionMap = @{}
+    $groupMap = @{}
+    $groups = @{}
     $hasGroups = $false
+    $title = $Definition.TOOL_TYPE
+    $parentGroup = ''
+    $number = 1
     foreach ($key in $actionKeys) {
         if (-not [string]::IsNullOrWhiteSpace($Definition.ACTIONS[$key].Group)) {
             $hasGroups = $true
             break
         }
     }
-    if ($hasGroups) {
-        foreach ($key in $actionKeys) {
-            $group = [string]$Definition.ACTIONS[$key].Group
-            if ([string]::IsNullOrWhiteSpace($group)) {
-                $group = 'GENERAL OPERATIONS'
-            }
-            if (-not $groups.Contains($group)) {
-                $groups[$group] = @()
-            }
-            $groups[$group] += $key
+    if (-not [string]::IsNullOrEmpty($CurrentGroup)) {
+        $parts = @($CurrentGroup -split '\\')
+        $title = $parts[-1]
+        if ($parts.Count -gt 1) {
+            $parentGroup = $parts[0..($parts.Count - 2)] -join '\'
         }
     }
-    $options = [ordered]@{}
-    $colors = @{}
-    $actionMap = @{}
-    $groupMap = @{}
-    $title = $Definition.TOOL_TYPE
-    $number = 1
-    if ($hasGroups -and [string]::IsNullOrEmpty($CurrentGroup)) {
-        foreach ($group in $groups.Keys) {
-            $option = [string]$number
-            $options[$option] = $group
-            $colors[$option] = 'White'
-            $groupMap[$option] = $group
-            $number++
+    foreach ($key in $actionKeys) {
+        $action = $Definition.ACTIONS[$key]
+        $group = [string]$action.Group
+        if ($hasGroups -and [string]::IsNullOrWhiteSpace($group)) {
+            $group = 'GENERAL OPERATIONS'
         }
-    }
-    elseif ($hasGroups) {
-        $title = $CurrentGroup
-        foreach ($key in $groups[$CurrentGroup]) {
+        if (-not $hasGroups) {
+            $options[$key] = $action.Name
+            $colors[$key] = $action.Color
+            $actionMap[$key] = $key
+            continue
+        }
+        if ($group -eq $CurrentGroup) {
             $option = [string]$number
-            $options[$option] = $Definition.ACTIONS[$key].Name
-            $colors[$option] = $Definition.ACTIONS[$key].Color
+            $options[$option] = $action.Name
+            $colors[$option] = $action.Color
             $actionMap[$option] = $key
             $number++
+            continue
         }
+        if ([string]::IsNullOrEmpty($CurrentGroup)) {
+            $relativeGroup = $group
+        }
+        else {
+            $prefix = $CurrentGroup + '\'
+            if (-not $group.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                continue
+            }
+            $relativeGroup = $group.Substring($prefix.Length)
+        }
+        $childGroup = ($relativeGroup -split '\\')[0]
+        if ([string]::IsNullOrEmpty($CurrentGroup)) {
+            $groupPath = $childGroup
+        }
+        else {
+            $groupPath = $CurrentGroup + '\' + $childGroup
+        }
+        if ($groups.ContainsKey($groupPath)) {
+            continue
+        }
+        $option = [string]$number
+        $options[$option] = $childGroup
+        $colors[$option] = 'White'
+        $groupMap[$option] = $groupPath
+        $groups[$groupPath] = $true
+        $number++
     }
-    else {
-        foreach ($key in $actionKeys) {
-            $options[$key] = $Definition.ACTIONS[$key].Name
-            $colors[$key] = $Definition.ACTIONS[$key].Color
-            $actionMap[$key] = $key
-        }
+    if (-not [string]::IsNullOrEmpty($CurrentGroup) -and $options.Count -eq 0) {
+        throw "Unknown or empty menu group: $CurrentGroup"
     }
     if ([string]::IsNullOrEmpty($CurrentGroup)) {
         $options['H'] = 'View configuration help'
@@ -350,15 +474,16 @@ function Get-ToolMenu {
         $options['0'] = $Definition.ACTIONS['0'].Name
     }
     else {
-        $options['0'] = 'Return to group selection'
+        $options['0'] = 'Return to previous menu'
     }
     $colors['0'] = $Definition.ACTIONS['0'].Color
     return @{
-        Title     = $title
-        Options   = $options
-        Colors    = $colors
-        ActionMap = $actionMap
-        GroupMap  = $groupMap
+        Title       = $title
+        Options     = $options
+        Colors      = $colors
+        ActionMap   = $actionMap
+        GroupMap    = $groupMap
+        ParentGroup = $parentGroup
     }
 }
 
@@ -401,6 +526,8 @@ Export-ModuleMember -Function @(
     'Resolve-PipelineSteps'
     'Test-ToolDefinition'
     'Invoke-ToolPipeline'
+    'Test-ToolTargetSelection'
+    'Select-ToolTargets'
     'Get-ToolMenu'
     'Get-ToolStatus'
 )

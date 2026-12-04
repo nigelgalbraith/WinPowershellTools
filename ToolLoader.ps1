@@ -1,3 +1,4 @@
+
 #requires -Version 5.1
 
 param(
@@ -52,6 +53,7 @@ enum State {
     BUILD_ACTIONS
     STATUS
     MENU_SELECTION
+    TARGET_SELECTION
     CONFIG_HELP
     CONFIRM
     EXECUTE
@@ -120,6 +122,7 @@ function Select-LoaderTool {
     $Context.Config = $null
     $Context.CurrentGroup = $null
     $Context.Action = $null
+    $Context.ActionConfig = $null
     if ($Context.Validate) {
         if ($Context.ToolIndex -ge $Context.Tools.Count) {
             $Context.State = [State]::FINALIZE
@@ -200,6 +203,8 @@ function Test-LoaderConfiguration {
 
 function Build-LoaderActions {
     param([hashtable]$Context)
+    $Context.Action = $null
+    $Context.ActionConfig = $null
     $Context.Menu = Get-ToolMenu `
         -Definition $Context.Definition `
         -CurrentGroup $Context.CurrentGroup
@@ -228,7 +233,7 @@ function Select-ToolAction {
     $choice = ([string](Read-Host $SELECTION_PROMPT)).Trim()
     if ($choice -eq '0') {
         if (-not [string]::IsNullOrEmpty($Context.CurrentGroup)) {
-            $Context.CurrentGroup = $null
+            $Context.CurrentGroup = $menu.ParentGroup
             $Context.State = [State]::BUILD_ACTIONS
         }
         else {
@@ -247,12 +252,34 @@ function Select-ToolAction {
     }
     if ($menu.ActionMap.ContainsKey($choice)) {
         $Context.Action = $Context.Definition.ACTIONS[$menu.ActionMap[$choice]]
-        $Context.State = [State]::CONFIRM
+        $Context.ActionConfig = $Context.Config.Clone()
+        if ($Context.Action.ContainsKey('TargetSelection')) {
+            $Context.State = [State]::TARGET_SELECTION
+        }
+        else {
+            $Context.State = [State]::CONFIRM
+        }
         return
     }
     Write-Host 'Invalid selection.' -ForegroundColor Yellow
     Start-Sleep -Seconds $ERROR_DELAY
     $Context.State = [State]::BUILD_ACTIONS
+}
+
+
+function Select-LoaderTargets {
+    param([hashtable]$Context)
+    $selection = $Context.Action.TargetSelection
+    $targets = @(Select-ToolTargets `
+        -Selection $selection `
+        -Config $Context.ActionConfig `
+        -Prompt $SELECTION_PROMPT)
+    if ($targets.Count -eq 0) {
+        $Context.State = [State]::BUILD_ACTIONS
+        return
+    }
+    $Context.ActionConfig[$selection.ConfigKey] = [string[]]$targets
+    $Context.State = [State]::CONFIRM
 }
 
 
@@ -268,10 +295,22 @@ function Show-LoaderConfigHelp {
 function Confirm-ToolAction {
     param([hashtable]$Context)
     $action = $Context.Action
-    $config = $Context.Config
-    if ($action.Confirm -and -not (Confirm-Operation -Message $action.Confirm -Prompt $config.ConfirmPrompt -Response $config.ConfirmResponse)) {
-        $Context.State = [State]::BUILD_ACTIONS
-        return
+    $config = $Context.ActionConfig
+    if ($action.Confirm) {
+        if ($action.ContainsKey('TargetSelection')) {
+            $targets = $config[$action.TargetSelection.ConfigKey]
+            Write-Host "`nSelected targets:" -ForegroundColor Cyan
+            foreach ($target in $targets) {
+                Write-Host "  $target" -ForegroundColor White
+            }
+        }
+        if (-not (Confirm-Operation `
+            -Message $action.Confirm `
+            -Prompt $config.ConfirmPrompt `
+            -Response $config.ConfirmResponse)) {
+            $Context.State = [State]::BUILD_ACTIONS
+            return
+        }
     }
     $Context.State = [State]::EXECUTE
 }
@@ -284,7 +323,7 @@ function Invoke-LoaderAction {
         -State $Context.Action.ExecuteState)
     Invoke-ToolPipeline `
         -Steps $steps `
-        -Config $Context.Config
+        -Config $Context.ActionConfig
     $Context.State = [State]::RETURN_PROMPT
 }
 
@@ -325,6 +364,7 @@ function Main {
         Menu            = $null
         Status          = $null
         Action          = $null
+        ActionConfig    = $null
         ErrorMessage    = $null
         ExitCode        = 0
     }
@@ -339,6 +379,7 @@ function Main {
         ([State]::BUILD_ACTIONS)     = 'Build-LoaderActions'
         ([State]::STATUS)            = 'Get-LoaderStatus'
         ([State]::MENU_SELECTION)    = 'Select-ToolAction'
+        ([State]::TARGET_SELECTION)  = 'Select-LoaderTargets'
         ([State]::CONFIG_HELP)       = 'Show-LoaderConfigHelp'
         ([State]::CONFIRM)           = 'Confirm-ToolAction'
         ([State]::EXECUTE)           = 'Invoke-LoaderAction'
@@ -355,7 +396,7 @@ function Main {
         }
         catch {
             $context.ErrorMessage = $_.Exception.Message
-            if (-not $Validate -and $context.State -in @([State]::CONFIG_HELP, [State]::CONFIRM, [State]::EXECUTE)) {
+            if (-not $Validate -and $context.State -in @([State]::CONFIG_HELP, [State]::TARGET_SELECTION, [State]::CONFIRM, [State]::EXECUTE)) {
                 Write-Host "`nOPERATION FAILED" -ForegroundColor Red
                 Write-Host $context.ErrorMessage -ForegroundColor Red
                 $context.State = [State]::RETURN_PROMPT

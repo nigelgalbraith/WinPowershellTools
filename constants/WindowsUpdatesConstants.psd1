@@ -1,3 +1,4 @@
+
 @{
     # ==================================================
     # TOOL DEFINITION
@@ -153,66 +154,111 @@
             'Confirm' = $null
             'ExecuteState' = 'POLICY'
         }
+        '4' = @{
+            'Name' = 'View ALL Windows Update information'
+            'Group' = 'STATUS AND INFORMATION'
+            'Color' = 'White'
+            'Confirm' = $null
+            'ExecuteState' = 'VIEW_ALL'
+        }
+
+        # --------------------------------------------------
+        # ENABLE UPDATE ACTIONS
+        # --------------------------------------------------
+
+        '5' = @{
+            'Name' = 'Enable automatic Windows Updates'
+            'Group' = 'UPDATE CONFIGURATION\ENABLE UPDATES'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and enable automatic Windows Updates?'
+            'ExecuteState' = 'ENABLE_AUTOMATIC'
+        }
+        '6' = @{
+            'Name' = 'Enable Windows Update service'
+            'Group' = 'UPDATE CONFIGURATION\ENABLE UPDATES'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and enable the Windows Update service?'
+            'ExecuteState' = 'ENABLE_SERVICE'
+        }
+        '7' = @{
+            'Name' = 'Remove legacy Windows Update overrides'
+            'Group' = 'UPDATE CONFIGURATION\ENABLE UPDATES'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up and remove legacy update overrides? Only proceed on a computer you manage.'
+            'ExecuteState' = 'REMOVE_OVERRIDES'
+        }
+        '8' = @{
+            'Name' = 'Enable ALL Windows Update settings'
+            'Group' = 'UPDATE CONFIGURATION\ENABLE UPDATES'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and restore normal Windows Update operation?'
+            'ExecuteState' = 'ENABLE_ALL'
+        }
+
+        # --------------------------------------------------
+        # DISABLE UPDATE ACTIONS
+        # --------------------------------------------------
+
+        '9' = @{
+            'Name' = 'Disable automatic Windows Updates'
+            'Group' = 'UPDATE CONFIGURATION\DISABLE UPDATES'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up configuration and disable automatic updates? Updates may require manual installation.'
+            'ExecuteState' = 'DISABLE_AUTOMATIC'
+        }
+        '10' = @{
+            'Name' = 'Stop Windows Update service'
+            'Group' = 'UPDATE CONFIGURATION\DISABLE UPDATES'
+            'Color' = 'Yellow'
+            'Confirm' = 'Stop the Windows Update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'STOP_SERVICE'
+        }
+        '11' = @{
+            'Name' = 'Disable ALL automatic Windows Updates'
+            'Group' = 'UPDATE CONFIGURATION\DISABLE UPDATES'
+            'Color' = 'Red'
+            'Confirm' = 'Back up configuration, disable automatic updates and stop the update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'DISABLE_ALL'
+        }
 
         # --------------------------------------------------
         # UPDATE CONFIGURATION ACTIONS
         # --------------------------------------------------
 
-        '4' = @{
-            'Name' = 'Enable automatic Windows Updates'
-            'Group' = 'UPDATE CONFIGURATION'
-            'Color' = 'Green'
-            'Confirm' = 'Back up configuration and enable automatic Windows Updates?'
-            'ExecuteState' = 'ENABLE_AUTOMATIC'
-        }
-        '5' = @{
-            'Name' = 'Disable automatic Windows Updates'
-            'Group' = 'UPDATE CONFIGURATION'
-            'Color' = 'Yellow'
-            'Confirm' = 'Back up configuration and disable automatic updates? Updates may require manual installation.'
-            'ExecuteState' = 'DISABLE_AUTOMATIC'
-        }
-        '6' = @{
+        '12' = @{
             'Name' = 'Pause Windows Updates in Settings'
             'Group' = 'UPDATE CONFIGURATION'
             'Color' = 'Yellow'
             'Confirm' = 'Open Windows Settings to temporarily pause updates?'
             'ExecuteState' = 'PAUSE'
         }
-        '7' = @{
-            'Name' = 'Remove legacy Windows Update overrides'
-            'Group' = 'UPDATE CONFIGURATION'
-            'Color' = 'Yellow'
-            'Confirm' = 'Back up and remove legacy update overrides? Only proceed on a computer you manage.'
-            'ExecuteState' = 'REMOVE_OVERRIDES'
-        }
 
         # --------------------------------------------------
         # SERVICE ACTIONS
         # --------------------------------------------------
 
-        '8' = @{
+        '13' = @{
             'Name' = 'Enable Windows Update service'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Back up configuration and enable the Windows Update service?'
             'ExecuteState' = 'ENABLE_SERVICE'
         }
-        '9' = @{
+        '14' = @{
             'Name' = 'Start Windows Update service'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Start the Windows Update service?'
             'ExecuteState' = 'START_SERVICE'
         }
-        '10' = @{
+        '15' = @{
             'Name' = 'Stop Windows Update service'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Yellow'
             'Confirm' = 'Stop the Windows Update service? Do not proceed during an active update installation.'
             'ExecuteState' = 'STOP_SERVICE'
         }
-        '11' = @{
+        '16' = @{
             'Name' = 'Restart Windows Update service'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
@@ -224,14 +270,14 @@
         # CONFIGURATION BACKUP ACTIONS
         # --------------------------------------------------
 
-        '12' = @{
+        '17' = @{
             'Name' = 'Back up Windows Update configuration'
             'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Green'
             'Confirm' = $null
             'ExecuteState' = 'BACKUP'
         }
-        '13' = @{
+        '18' = @{
             'Name' = 'Restore Windows Update configuration'
             'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Yellow'
@@ -240,29 +286,10 @@
         }
 
         # --------------------------------------------------
-        # COMBINED UPDATE ACTIONS
-        # --------------------------------------------------
-
-        '14' = @{
-            'Name' = 'Enable ALL Windows Update settings'
-            'Group' = 'COMBINED OPERATIONS'
-            'Color' = 'Green'
-            'Confirm' = 'Back up configuration and restore normal Windows Update operation?'
-            'ExecuteState' = 'ENABLE_ALL'
-        }
-        '15' = @{
-            'Name' = 'Disable ALL automatic Windows Updates'
-            'Group' = 'COMBINED OPERATIONS'
-            'Color' = 'Red'
-            'Confirm' = 'Back up configuration, disable automatic updates and stop the update service? Do not proceed during an active update installation.'
-            'ExecuteState' = 'DISABLE_ALL'
-        }
-
-        # --------------------------------------------------
         # SYSTEM SETTINGS ACTIONS
         # --------------------------------------------------
 
-        '16' = @{
+        '19' = @{
             'Name' = 'Open Windows Update settings'
             'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
@@ -274,7 +301,7 @@
         # FILE MANAGEMENT ACTIONS
         # --------------------------------------------------
 
-        '17' = @{
+        '20' = @{
             'Name' = 'Open backup folder'
             'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
@@ -293,6 +320,7 @@
             'ExecuteState' = $null
         }
     }
+
 
     # ==================================================
     # REUSABLE PIPELINE STEPS
@@ -505,9 +533,16 @@
             'SHOW_EFFECTIVE_POLICY_LABEL'
             'SHOW_EFFECTIVE_POLICY'
         )
+        'VIEW_ALL' = @(
+            'SHOW_STATUS'
+            'SHOW_WINDOWS_BUILD'
+            'SHOW_EXECUTION_POLICIES'
+            'SHOW_EFFECTIVE_POLICY_LABEL'
+            'SHOW_EFFECTIVE_POLICY'
+        )
 
         # --------------------------------------------------
-        # UPDATE CONFIGURATION PIPELINES
+        # ENABLE UPDATE PIPELINES
         # --------------------------------------------------
 
         'ENABLE_AUTOMATIC' = @(
@@ -515,48 +550,17 @@
             'ENABLE_AUTOMATIC_UPDATES'
             'SHOW_STATUS'
         )
-        'DISABLE_AUTOMATIC' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_AUTOMATIC_UPDATES'
-            'SHOW_STATUS'
-            'SHOW_MANUAL_UPDATE_WARNING'
-        )
-        'REMOVE_OVERRIDES' = @(
-            'BACKUP_CONFIGURATION'
-            'REMOVE_UPDATE_OVERRIDES'
-            'SHOW_STATUS'
-        )
-
-        # --------------------------------------------------
-        # SERVICE PIPELINES
-        # --------------------------------------------------
-
         'ENABLE_SERVICE' = @(
             'BACKUP_CONFIGURATION'
             'ENABLE_UPDATE_SERVICE'
             'START_UPDATE_SERVICE'
             'SHOW_SERVICE'
         )
-        'START_SERVICE' = @(
+        'REMOVE_OVERRIDES' = @(
             'BACKUP_CONFIGURATION'
-            'START_UPDATE_SERVICE'
-            'SHOW_SERVICE'
+            'REMOVE_UPDATE_OVERRIDES'
+            'SHOW_STATUS'
         )
-        'STOP_SERVICE' = @(
-            'BACKUP_CONFIGURATION'
-            'STOP_UPDATE_SERVICE'
-            'SHOW_SERVICE'
-        )
-        'RESTART_SERVICE' = @(
-            'BACKUP_CONFIGURATION'
-            'RESTART_UPDATE_SERVICE'
-            'SHOW_SERVICE'
-        )
-
-        # --------------------------------------------------
-        # COMBINED UPDATE PIPELINES
-        # --------------------------------------------------
-
         'ENABLE_ALL' = @(
             'BACKUP_CONFIGURATION'
             'REMOVE_UPDATE_OVERRIDES'
@@ -567,12 +571,43 @@
             'SHOW_RESUME_INSTRUCTIONS'
             'OPEN_UPDATE_SETTINGS'
         )
+
+        # --------------------------------------------------
+        # DISABLE UPDATE PIPELINES
+        # --------------------------------------------------
+
+        'DISABLE_AUTOMATIC' = @(
+            'BACKUP_CONFIGURATION'
+            'DISABLE_AUTOMATIC_UPDATES'
+            'SHOW_STATUS'
+            'SHOW_MANUAL_UPDATE_WARNING'
+        )
+        'STOP_SERVICE' = @(
+            'BACKUP_CONFIGURATION'
+            'STOP_UPDATE_SERVICE'
+            'SHOW_SERVICE'
+        )
         'DISABLE_ALL' = @(
             'BACKUP_CONFIGURATION'
             'DISABLE_AUTOMATIC_UPDATES'
             'STOP_UPDATE_SERVICE'
             'SHOW_STATUS'
             'SHOW_MANUAL_UPDATE_WARNING'
+        )
+
+        # --------------------------------------------------
+        # SERVICE PIPELINES
+        # --------------------------------------------------
+
+        'START_SERVICE' = @(
+            'BACKUP_CONFIGURATION'
+            'START_UPDATE_SERVICE'
+            'SHOW_SERVICE'
+        )
+        'RESTART_SERVICE' = @(
+            'BACKUP_CONFIGURATION'
+            'RESTART_UPDATE_SERVICE'
+            'SHOW_SERVICE'
         )
 
         # --------------------------------------------------

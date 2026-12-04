@@ -1,3 +1,4 @@
+
 @{
     # ==================================================
     # TOOL DEFINITION
@@ -61,6 +62,7 @@
         'StartupDisabled' = 'Disabled'
         'RestoreConfirm' = 'Restore this trusted backup? Pending jobs may print again.'
         'ConfigurationRestoreConfirm' = 'Restore the selected printer configuration backup?'
+        'SelectedPrinters' = @()
     }
 
 
@@ -72,6 +74,7 @@
         'Get-Printer'
         'Get-PrinterDriver'
         'Get-PrintJob'
+        'Remove-PrintJob'
         'Remove-Printer'
         'Remove-PrinterDriver'
         'Get-Service'
@@ -132,40 +135,47 @@
             'Confirm' = $null
             'ExecuteState' = 'VIEW_JOBS'
         }
+        '5' = @{
+            'Name' = 'View ALL printer information'
+            'Group' = 'STATUS AND INFORMATION'
+            'Color' = 'White'
+            'Confirm' = $null
+            'ExecuteState' = 'VIEW_ALL'
+        }
 
         # --------------------------------------------------
         # SERVICE ACTIONS
         # --------------------------------------------------
 
-        '5' = @{
+        '6' = @{
             'Name' = 'Enable Print Spooler'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Enable and start the Print Spooler?'
             'ExecuteState' = 'ENABLE'
         }
-        '6' = @{
+        '7' = @{
             'Name' = 'Disable Print Spooler'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Yellow'
             'Confirm' = 'Stop and disable the Print Spooler?'
             'ExecuteState' = 'DISABLE'
         }
-        '7' = @{
+        '8' = @{
             'Name' = 'Start Print Spooler'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Start the Print Spooler?'
             'ExecuteState' = 'START'
         }
-        '8' = @{
+        '9' = @{
             'Name' = 'Stop Print Spooler'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Yellow'
             'Confirm' = 'Stop the Print Spooler?'
             'ExecuteState' = 'STOP'
         }
-        '9' = @{
+        '10' = @{
             'Name' = 'Restart Print Spooler'
             'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
@@ -177,22 +187,22 @@
         # PRINT QUEUE ACTIONS
         # --------------------------------------------------
 
-        '10' = @{
+        '11' = @{
             'Name' = 'Back up print queue'
             'Group' = 'PRINT QUEUE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Back up the current print queue?'
             'ExecuteState' = 'BACKUP_QUEUE'
         }
-        '11' = @{
+        '12' = @{
             'Name' = 'Restore print queue'
             'Group' = 'PRINT QUEUE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = $null
             'ExecuteState' = 'RESTORE_QUEUE'
         }
-        '12' = @{
-            'Name' = 'Clear print queue'
+        '13' = @{
+            'Name' = 'Back up and clear all spool files'
             'Group' = 'PRINT QUEUE MANAGEMENT'
             'Color' = 'Yellow'
             'Confirm' = 'Back up and clear all pending print jobs?'
@@ -203,14 +213,14 @@
         # CONFIGURATION BACKUP ACTIONS
         # --------------------------------------------------
 
-        '13' = @{
+        '14' = @{
             'Name' = 'Back up printer configuration'
             'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Green'
             'Confirm' = 'Back up installed printers, drivers and ports?'
             'ExecuteState' = 'BACKUP_CONFIGURATION'
         }
-        '14' = @{
+        '15' = @{
             'Name' = 'Restore printer configuration'
             'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Green'
@@ -222,14 +232,35 @@
         # PRINTER MANAGEMENT ACTIONS
         # --------------------------------------------------
 
-        '15' = @{
-            'Name' = 'Remove all printers'
+        '16' = @{
+            'Name' = 'Reset printer queues'
+            'Group' = 'PRINTER MANAGEMENT'
+            'Color' = 'Yellow'
+            'Confirm' = 'Cancel pending print jobs for the selected printers without backing up the jobs?'
+            'ExecuteState' = 'RESET_PRINTER_QUEUES'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINTER'
+                'Command' = 'Get-PrinterNames'
+                'Args' = @{}
+                'ConfigKey' = 'SelectedPrinters'
+                'AllLabel' = 'ALL printers'
+            }
+        }
+        '17' = @{
+            'Name' = 'Remove printers'
             'Group' = 'PRINTER MANAGEMENT'
             'Color' = 'Red'
-            'Confirm' = 'Back up the printer configuration and remove all installed printers?'
+            'Confirm' = 'Back up the printer configuration and remove the selected printers?'
             'ExecuteState' = 'REMOVE_PRINTERS'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINTER'
+                'Command' = 'Get-PrinterNames'
+                'Args' = @{}
+                'ConfigKey' = 'SelectedPrinters'
+                'AllLabel' = 'ALL printers'
+            }
         }
-        '16' = @{
+        '18' = @{
             'Name' = 'Remove unused printer drivers'
             'Group' = 'PRINTER MANAGEMENT'
             'Color' = 'Yellow'
@@ -238,19 +269,19 @@
         }
 
         # --------------------------------------------------
-        # COMBINED RESET ACTIONS
+        # PRINTING SYSTEM RESET ACTIONS
         # --------------------------------------------------
 
-        '17' = @{
-            'Name' = 'Run All - Reset Printing System'
-            'Group' = 'COMBINED OPERATIONS'
+        '19' = @{
+            'Name' = 'Reset Printing System'
+            'Group' = 'PRINTING SYSTEM RESET'
             'Color' = 'Yellow'
             'Confirm' = 'Back up and clear pending jobs, enable and start the Print Spooler?'
             'ExecuteState' = 'RESET_SYSTEM'
         }
-        '18' = @{
+        '20' = @{
             'Name' = 'Full Printer Reset - Remove Printers and Drivers'
-            'Group' = 'COMBINED OPERATIONS'
+            'Group' = 'PRINTING SYSTEM RESET'
             'Color' = 'Red'
             'Confirm' = 'Back up the printing system and remove installed printers, pending jobs and removable drivers?'
             'ExecuteState' = 'FULL_RESET'
@@ -260,7 +291,7 @@
         # FILE MANAGEMENT ACTIONS
         # --------------------------------------------------
 
-        '19' = @{
+        '21' = @{
             'Name' = 'Open backup folder'
             'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
@@ -393,7 +424,21 @@
         # PRINTER MANAGEMENT STEPS
         # --------------------------------------------------
 
+        'RESET_PRINTER_QUEUES' = @{
+            'Command' = 'Reset-PrinterQueues'
+            'Args' = @{
+                'PrinterNames' = '@config.SelectedPrinters'
+            }
+            'Output' = 'Host'
+        }
         'REMOVE_PRINTERS' = @{
+            'Command' = 'Remove-Printers'
+            'Args' = @{
+                'PrinterNames' = '@config.SelectedPrinters'
+            }
+            'Output' = 'Host'
+        }
+        'REMOVE_ALL_PRINTERS' = @{
             'Command' = 'Remove-AllPrinters'
             'Args' = @{}
             'Output' = 'Host'
@@ -459,6 +504,11 @@
         'VIEW_JOBS' = @(
             'SHOW_JOBS'
         )
+        'VIEW_ALL' = @(
+            'SHOW_STATUS'
+            'SHOW_DRIVERS'
+            'SHOW_JOBS'
+        )
 
         # --------------------------------------------------
         # SERVICE PIPELINES
@@ -510,6 +560,10 @@
         # PRINTER MANAGEMENT PIPELINES
         # --------------------------------------------------
 
+        'RESET_PRINTER_QUEUES' = @(
+            'RESET_PRINTER_QUEUES'
+            'SHOW_STATUS'
+        )
         'REMOVE_PRINTERS' = @(
             'BACKUP_CONFIGURATION'
             'REMOVE_PRINTERS'
@@ -534,7 +588,7 @@
         )
 
         # --------------------------------------------------
-        # COMBINED RESET PIPELINES
+        # PRINTING SYSTEM RESET PIPELINES
         # --------------------------------------------------
 
         'RESET_SYSTEM' = @(
@@ -553,7 +607,7 @@
             'BACKUP_QUEUE'
             'CLEAR_QUEUE'
             'START_SPOOLER'
-            'REMOVE_PRINTERS'
+            'REMOVE_ALL_PRINTERS'
             'REMOVE_DRIVERS'
             'RESTART_SPOOLER'
             'SHOW_STATUS'

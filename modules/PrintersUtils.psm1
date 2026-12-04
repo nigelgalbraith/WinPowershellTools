@@ -1,3 +1,4 @@
+
 #requires -Version 5.1
 
 # ==================================================
@@ -14,6 +15,13 @@ function Get-QueueFiles {
         -Extensions $Extensions `
         -AllowDirectories $true `
         -RejectUnexpectedFiles $false
+}
+
+
+function Get-PrinterNames {
+    Get-Printer -ErrorAction Stop |
+        Sort-Object Name |
+        Select-Object -ExpandProperty Name
 }
 
 
@@ -67,8 +75,8 @@ function Show-PrinterStatus {
 
 
 function Get-AllPrintJobs {
-    foreach ($printer in @(Get-Printer -ErrorAction Stop)) {
-        Get-PrintJob -PrinterName $printer.Name -ErrorAction Stop
+    foreach ($printer in @(Get-PrinterNames)) {
+        Get-PrintJob -PrinterName $printer -ErrorAction Stop
     }
 }
 
@@ -76,6 +84,34 @@ function Get-AllPrintJobs {
 # ==================================================
 # PRINT QUEUE FUNCTIONS
 # ==================================================
+
+function Reset-PrinterQueues {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$PrinterNames
+    )
+    $installedPrinters = @(Get-PrinterNames)
+    foreach ($printer in $PrinterNames) {
+        if ($printer -notin $installedPrinters) {
+            throw "Printer not found: $printer"
+        }
+    }
+    foreach ($printer in $PrinterNames) {
+        $jobs = @(Get-PrintJob -PrinterName $printer -ErrorAction Stop)
+        foreach ($job in $jobs) {
+            Remove-PrintJob `
+                -InputObject $job `
+                -Confirm:$false `
+                -ErrorAction Stop
+        }
+        $remaining = @(Get-PrintJob -PrinterName $printer -ErrorAction Stop)
+        if ($remaining.Count -gt 0) {
+            throw "Print queue could not be completely cleared: $printer"
+        }
+        Write-Host "Printer queue reset: $printer ($($jobs.Count) jobs removed)." -ForegroundColor Green
+    }
+}
+
 
 function Backup-PrintQueue {
     param(
@@ -195,20 +231,46 @@ function Restore-PrintQueue {
 # PRINTER MANAGEMENT FUNCTIONS
 # ==================================================
 
-function Remove-AllPrinters {
-    $printers = @(Get-Printer -ErrorAction Stop)
-    foreach ($printer in $printers) {
+function Remove-Printers {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$PrinterNames
+    )
+    $installedPrinters = @(Get-Printer -ErrorAction Stop)
+    foreach ($name in $PrinterNames) {
+        if ($name -notin $installedPrinters.Name) {
+            throw "Printer not found: $name"
+        }
+    }
+    foreach ($name in $PrinterNames) {
+        $printer = $installedPrinters |
+            Where-Object { $_.Name -eq $name }
         Remove-Printer `
-            -Name $printer.Name `
+            -InputObject $printer `
             -Confirm:$false `
             -ErrorAction Stop
-        Write-Host "Printer removed: $($printer.Name)" -ForegroundColor Green
+        Write-Host "Printer removed: $name" -ForegroundColor Green
     }
-    $remaining = @(Get-Printer -ErrorAction Stop)
+    $remaining = @(Get-PrinterNames |
+        Where-Object { $_ -in $PrinterNames })
+    if ($remaining.Count -gt 0) {
+        throw 'Not all selected printer queues could be removed.'
+    }
+    Write-Host "Printers removed: $($PrinterNames.Count)" -ForegroundColor Green
+}
+
+
+function Remove-AllPrinters {
+    $printers = @(Get-PrinterNames)
+    if ($printers.Count -eq 0) {
+        Write-Host 'No installed printers found.' -ForegroundColor Cyan
+        return
+    }
+    Remove-Printers -PrinterNames $printers
+    $remaining = @(Get-PrinterNames)
     if ($remaining.Count -gt 0) {
         throw 'Not all printer queues could be removed.'
     }
-    Write-Host "Printers removed: $($printers.Count)" -ForegroundColor Green
 }
 
 
@@ -324,12 +386,15 @@ function Restore-PrinterConfiguration {
 
 Export-ModuleMember -Function @(
     'Get-QueueFiles'
+    'Get-PrinterNames'
     'Get-PrinterStatus'
     'Show-PrinterStatus'
     'Get-AllPrintJobs'
+    'Reset-PrinterQueues'
     'Backup-PrintQueue'
     'Clear-PrintQueue'
     'Restore-PrintQueue'
+    'Remove-Printers'
     'Remove-AllPrinters'
     'Remove-UnusedPrinterDrivers'
     'Backup-PrinterConfiguration'
