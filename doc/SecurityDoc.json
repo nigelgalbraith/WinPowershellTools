@@ -1,0 +1,22 @@
+{
+    "FIXED_FIELDS": [
+        "general",
+        "general.backup_folder",
+        "general.menu_width"
+    ],
+    "EDITABLE_FIELDS": [
+        "general.backup_folder.<VALUES>",
+        "general.menu_width.<VALUES>"
+    ],
+    "EXAMPLE": {
+        "general": {
+            "backup_folder": "SecurityBackups",
+            "menu_width": 60
+        }
+    },
+    "DESCRIPTION": {
+        "general": "Required application settings for this tool.",
+        "general.backup_folder": "Single folder name beneath the current Windows user Desktop. Existing backups are retained.",
+        "general.menu_width": "Console menu width, integer 40 to 160."
+    }
+}

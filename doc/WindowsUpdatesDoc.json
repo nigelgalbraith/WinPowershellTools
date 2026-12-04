@@ -1,0 +1,26 @@
+{
+    "FIXED_FIELDS": [
+        "general",
+        "general.backup_folder",
+        "general.menu_width",
+        "general.service_timeout"
+    ],
+    "EDITABLE_FIELDS": [
+        "general.backup_folder.<VALUES>",
+        "general.menu_width.<VALUES>",
+        "general.service_timeout.<VALUES>"
+    ],
+    "EXAMPLE": {
+        "general": {
+            "backup_folder": "WindowsUpdateBackups",
+            "menu_width": 60,
+            "service_timeout": 30
+        }
+    },
+    "DESCRIPTION": {
+        "general": "Required application settings for this tool.",
+        "general.backup_folder": "Single folder name beneath the current Windows user Desktop. Existing backups are retained.",
+        "general.menu_width": "Console menu width, integer 40 to 160.",
+        "general.service_timeout": "Service operation timeout in seconds, integer 1 to 300."
+    }
+}

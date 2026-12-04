@@ -1,0 +1,7 @@
+{
+    "general": {
+        "backup_folder": "WindowsUpdateBackups",
+        "menu_width": 60,
+        "service_timeout": 30
+    }
+}
