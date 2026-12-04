@@ -16,6 +16,10 @@
     # ==================================================
 
     'VALIDATION_CONFIG' = @{
+        'backup_location' = @{
+            'Type' = 'DirectoryPath'
+            'Target' = 'BackupLocation'
+        }
         'backup_folder' = @{
             'Type' = 'FolderName'
             'Target' = 'BackupFolder'

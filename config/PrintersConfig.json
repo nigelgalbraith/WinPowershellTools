@@ -1,5 +1,6 @@
 {
     "general": {
+        "backup_location": "%USERPROFILE%\\Desktop",
         "backup_folder": "PrinterBackups",
         "menu_width": 60
     }
