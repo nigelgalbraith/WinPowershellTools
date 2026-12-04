@@ -1,10 +1,20 @@
 @{
+    # ==================================================
+    # TOOL DEFINITION
+    # ==================================================
+
     'TOOL_TYPE' = 'WINDOWS UPDATE CONFIGURATION'
-    'DESCRIPTION' = 'Inspect, resume and back up Windows Update configuration.'
+    'DESCRIPTION' = 'Manage Windows Update settings, automatic updates, services and configuration backups.'
     'CONFIG_PATH' = 'config/WindowsUpdatesConfig.json'
     'CONFIG_DOC' = 'doc/WindowsUpdatesDoc.json'
     'REQUIRES_ADMIN' = $true
     'MODULE' = 'modules/WindowsUpdatesUtils.psm1'
+
+
+    # ==================================================
+    # VALIDATION CONFIGURATION
+    # ==================================================
+
     'VALIDATION_CONFIG' = @{
         'backup_folder' = @{
             'Type' = 'FolderName'
@@ -23,6 +33,12 @@
             'Target' = 'ServiceTimeout'
         }
     }
+
+
+    # ==================================================
+    # CONFIGURATION CONSTANTS
+    # ==================================================
+
     'CONFIG' = @{
         'ConfirmPrompt' = 'Type Y to continue'
         'ConfirmResponse' = 'Y'
@@ -37,6 +53,10 @@
         'AUPath' = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
         'WindowsVersion' = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
         'UpdateSettings' = 'ms-settings:windowsupdate'
+        'AutomaticUpdateProperty' = 'NoAutoUpdate'
+        'AutomaticUpdatesEnabled' = 0
+        'AutomaticUpdatesDisabled' = 1
+        'PolicyType' = 'DWord'
         'RegistryProperties' = @{
             'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' = @(
                 'FlightSettingsMaxPauseDays'
@@ -69,20 +89,39 @@
         'RestoreConfirm' = 'Restore the selected trusted local Windows Update backup?'
         'ServiceConfirm' = 'Change the disabled update service to Manual startup?'
     }
+
+
+    # ==================================================
+    # DEPENDENCIES
+    # ==================================================
+
     'DEPENDENCIES' = @(
         'Get-Service'
         'Set-Service'
         'Start-Service'
         'Stop-Service'
+        'Restart-Service'
         'Get-CimInstance'
         'Get-ExecutionPolicy'
     )
+
+
+    # ==================================================
+    # STATUS FUNCTION CONFIGURATION
+    # ==================================================
+
     'STATUS_FN_CONFIG' = @{
         'Command' = 'Get-WindowsUpdateMenuStatus'
         'Args' = @{
             'Config' = '@config'
         }
     }
+
+
+    # ==================================================
+    # MENU ACTIONS
+    # ==================================================
+
     'ACTIONS' = @{
         '1' = @{
             'Name' = 'View Windows Update status'
@@ -91,42 +130,96 @@
             'ExecuteState' = 'VIEW'
         }
         '2' = @{
+            'Name' = 'Enable automatic Windows Updates'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and enable automatic Windows Updates?'
+            'ExecuteState' = 'ENABLE_AUTOMATIC'
+        }
+        '3' = @{
+            'Name' = 'Disable automatic Windows Updates'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up configuration and disable automatic updates? Updates may require manual installation.'
+            'ExecuteState' = 'DISABLE_AUTOMATIC'
+        }
+        '4' = @{
+            'Name' = 'Enable Windows Update service'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and enable the Windows Update service?'
+            'ExecuteState' = 'ENABLE_SERVICE'
+        }
+        '5' = @{
+            'Name' = 'Start Windows Update service'
+            'Color' = 'Green'
+            'Confirm' = 'Start the Windows Update service?'
+            'ExecuteState' = 'START_SERVICE'
+        }
+        '6' = @{
+            'Name' = 'Stop Windows Update service'
+            'Color' = 'Yellow'
+            'Confirm' = 'Stop the Windows Update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'STOP_SERVICE'
+        }
+        '7' = @{
+            'Name' = 'Restart Windows Update service'
+            'Color' = 'Green'
+            'Confirm' = 'Restart the Windows Update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'RESTART_SERVICE'
+        }
+        '8' = @{
+            'Name' = 'Remove legacy Windows Update overrides'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up and remove legacy update overrides? Only proceed on a computer you manage.'
+            'ExecuteState' = 'REMOVE_OVERRIDES'
+        }
+        '9' = @{
             'Name' = 'Pause Windows Updates in Settings'
             'Color' = 'Yellow'
             'Confirm' = 'Open Windows Settings to temporarily pause updates?'
             'ExecuteState' = 'PAUSE'
         }
-        '3' = @{
-            'Name' = 'Enable Windows Updates and remove legacy overrides'
+        '10' = @{
+            'Name' = 'Enable ALL Windows Update settings'
             'Color' = 'Green'
-            'Confirm' = 'Back up and remove legacy update overrides? Only proceed on a computer you manage.'
-            'ExecuteState' = 'ENABLE'
+            'Confirm' = 'Back up configuration and restore normal Windows Update operation?'
+            'ExecuteState' = 'ENABLE_ALL'
         }
-        '4' = @{
+        '11' = @{
+            'Name' = 'Disable ALL automatic Windows Updates'
+            'Color' = 'Red'
+            'Confirm' = 'Back up configuration, disable automatic updates and stop the update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'DISABLE_ALL'
+        }
+        '12' = @{
             'Name' = 'View Windows build information'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'BUILD'
         }
-        '5' = @{
+        '13' = @{
             'Name' = 'View PowerShell execution policy'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'POLICY'
         }
-        '6' = @{
+        '14' = @{
             'Name' = 'Back up Windows Update configuration'
             'Color' = 'Green'
             'Confirm' = $null
             'ExecuteState' = 'BACKUP'
         }
-        '7' = @{
+        '15' = @{
             'Name' = 'Restore Windows Update configuration'
             'Color' = 'Yellow'
             'Confirm' = $null
             'ExecuteState' = 'RESTORE'
         }
-        '8' = @{
+        '16' = @{
+            'Name' = 'Open Windows Update settings'
+            'Color' = 'White'
+            'Confirm' = $null
+            'ExecuteState' = 'SETTINGS'
+        }
+        '17' = @{
             'Name' = 'Open backup folder'
             'Color' = 'White'
             'Confirm' = $null
@@ -139,100 +232,320 @@
             'ExecuteState' = $null
         }
     }
+
+
+    # ==================================================
+    # REUSABLE PIPELINE STEPS
+    # ==================================================
+
+    'PIPELINE_STEPS' = @{
+
+        # --------------------------------------------------
+        # STATUS STEPS
+        # --------------------------------------------------
+
+        'SHOW_STATUS' = @{
+            'Command' = 'Get-WindowsUpdateStatus'
+            'Args' = @{
+                'Config' = '@config'
+            }
+            'Output' = 'List'
+        }
+        'SHOW_SERVICE' = @{
+            'Command' = 'Get-Service'
+            'Args' = @{
+                'Name' = '@config.ServiceName'
+            }
+            'Output' = 'Table'
+        }
+        'SHOW_WINDOWS_BUILD' = @{
+            'Command' = 'Get-WindowsBuild'
+            'Args' = @{
+                'VersionPath' = '@config.WindowsVersion'
+            }
+            'Output' = 'List'
+        }
+        'SHOW_EXECUTION_POLICIES' = @{
+            'Command' = 'Get-ExecutionPolicy'
+            'Args' = @{
+                'List' = $true
+            }
+            'Output' = 'Table'
+        }
+        'SHOW_EFFECTIVE_POLICY_LABEL' = @{
+            'Command' = 'Write-Host'
+            'Args' = @{
+                'Object' = 'Effective execution policy:'
+                'ForegroundColor' = 'Cyan'
+            }
+            'Output' = 'Host'
+        }
+        'SHOW_EFFECTIVE_POLICY' = @{
+            'Command' = 'Get-ExecutionPolicy'
+            'Args' = @{}
+            'Output' = 'Host'
+        }
+
+        # --------------------------------------------------
+        # UPDATE CONFIGURATION STEPS
+        # --------------------------------------------------
+
+        'ENABLE_AUTOMATIC_UPDATES' = @{
+            'Command' = 'Set-RegistryValue'
+            'Args' = @{
+                'Path' = '@config.AUPath'
+                'Name' = '@config.AutomaticUpdateProperty'
+                'Value' = '@config.AutomaticUpdatesEnabled'
+                'Type' = '@config.PolicyType'
+            }
+            'Output' = 'Host'
+        }
+        'DISABLE_AUTOMATIC_UPDATES' = @{
+            'Command' = 'Set-RegistryValue'
+            'Args' = @{
+                'Path' = '@config.AUPath'
+                'Name' = '@config.AutomaticUpdateProperty'
+                'Value' = '@config.AutomaticUpdatesDisabled'
+                'Type' = '@config.PolicyType'
+            }
+            'Output' = 'Host'
+        }
+        'REMOVE_UPDATE_OVERRIDES' = @{
+            'Command' = 'Remove-WindowsUpdateOverrides'
+            'Args' = @{
+                'Config' = '@config'
+            }
+            'Output' = 'Host'
+        }
+
+        # --------------------------------------------------
+        # SERVICE STEPS
+        # --------------------------------------------------
+
+        'ENABLE_UPDATE_SERVICE' = @{
+            'Command' = 'Set-ServiceStartupMode'
+            'Args' = @{
+                'Name' = '@config.ServiceName'
+                'ServiceControlPath' = '@config.ServiceControl'
+                'Mode' = '@config.ManualMode'
+            }
+            'Output' = 'Host'
+        }
+        'START_UPDATE_SERVICE' = @{
+            'Command' = 'Start-SystemService'
+            'Args' = @{
+                'Name' = '@config.ServiceName'
+                'Timeout' = '@config.ServiceTimeout'
+            }
+            'Output' = 'Host'
+        }
+        'STOP_UPDATE_SERVICE' = @{
+            'Command' = 'Stop-SystemService'
+            'Args' = @{
+                'Name' = '@config.ServiceName'
+                'Timeout' = '@config.ServiceTimeout'
+            }
+            'Output' = 'Host'
+        }
+        'RESTART_UPDATE_SERVICE' = @{
+            'Command' = 'Restart-Service'
+            'Args' = @{
+                'Name' = '@config.ServiceName'
+            }
+            'Output' = 'Host'
+        }
+
+        # --------------------------------------------------
+        # CONFIGURATION BACKUP STEPS
+        # --------------------------------------------------
+
+        'BACKUP_CONFIGURATION' = @{
+            'Command' = 'Backup-WindowsUpdateConfiguration'
+            'Args' = @{
+                'Config' = '@config'
+            }
+            'Output' = 'Host'
+        }
+        'RESTORE_CONFIGURATION' = @{
+            'Command' = 'Restore-WindowsUpdateBackup'
+            'Args' = @{
+                'Config' = '@config'
+            }
+            'Output' = 'Host'
+        }
+
+        # --------------------------------------------------
+        # SYSTEM SETTINGS STEPS
+        # --------------------------------------------------
+
+        'SHOW_PAUSE_INSTRUCTIONS' = @{
+            'Command' = 'Write-Host'
+            'Args' = @{
+                'Object' = 'Select a temporary pause period in Windows Settings.'
+                'ForegroundColor' = 'Cyan'
+            }
+            'Output' = 'Host'
+        }
+        'SHOW_RESUME_INSTRUCTIONS' = @{
+            'Command' = 'Write-Host'
+            'Args' = @{
+                'Object' = 'Select Resume updates if updates remain paused.'
+                'ForegroundColor' = 'Cyan'
+            }
+            'Output' = 'Host'
+        }
+        'SHOW_MANUAL_UPDATE_WARNING' = @{
+            'Command' = 'Write-Host'
+            'Args' = @{
+                'Object' = 'Automatic updates have been configured as disabled. Install security updates manually. Windows may restart the update service when required.'
+                'ForegroundColor' = 'Yellow'
+            }
+            'Output' = 'Host'
+        }
+        'OPEN_UPDATE_SETTINGS' = @{
+            'Command' = 'Open-SystemSettings'
+            'Args' = @{
+                'URI' = '@config.UpdateSettings'
+            }
+            'Output' = 'Host'
+        }
+
+        # --------------------------------------------------
+        # FILE MANAGEMENT STEPS
+        # --------------------------------------------------
+
+        'OPEN_BACKUP_FOLDER' = @{
+            'Command' = 'Invoke-Item'
+            'Args' = @{
+                'LiteralPath' = '@config.BackupPath'
+            }
+            'Output' = 'Host'
+        }
+    }
+
+
+    # ==================================================
+    # PIPELINE STATES
+    # ==================================================
+
     'PIPELINE_STATES' = @{
+
+        # --------------------------------------------------
+        # STATUS PIPELINES
+        # --------------------------------------------------
+
         'VIEW' = @(
-            @{
-                'Command' = 'Get-WindowsUpdateStatus'
-                'Args' = @{
-                    'Config' = '@config'
-                }
-                'Output' = 'List'
-            }
-        )
-        'PAUSE' = @(
-            @{
-                'Command' = 'Write-Host'
-                'Args' = @{
-                    'Object' = 'Select a temporary pause period in Windows Settings.'
-                    'ForegroundColor' = 'Cyan'
-                }
-                'Output' = 'Host'
-            }
-            @{
-                'Command' = 'Open-SystemSettings'
-                'Args' = @{
-                    'URI' = '@config.UpdateSettings'
-                }
-                'Output' = 'Host'
-            }
-        )
-        'ENABLE' = @(
-            @{
-                'Command' = 'Enable-WindowsUpdates'
-                'Args' = @{
-                    'Config' = '@config'
-                }
-                'Output' = 'Host'
-            }
+            'SHOW_STATUS'
         )
         'BUILD' = @(
-            @{
-                'Command' = 'Get-WindowsBuild'
-                'Args' = @{
-                    'VersionPath' = '@config.WindowsVersion'
-                }
-                'Output' = 'List'
-            }
+            'SHOW_WINDOWS_BUILD'
         )
         'POLICY' = @(
-            @{
-                'Command' = 'Get-ExecutionPolicy'
-                'Args' = @{
-                    'List' = $true
-                }
-                'Output' = 'Table'
-            }
-            @{
-                'Command' = 'Write-Host'
-                'Args' = @{
-                    'Object' = 'Effective execution policy:'
-                    'ForegroundColor' = 'Cyan'
-                }
-                'Output' = 'Host'
-            }
-            @{
-                'Command' = 'Get-ExecutionPolicy'
-                'Args' = @{
-                }
-                'Output' = 'Host'
-            }
+            'SHOW_EXECUTION_POLICIES'
+            'SHOW_EFFECTIVE_POLICY_LABEL'
+            'SHOW_EFFECTIVE_POLICY'
         )
+
+        # --------------------------------------------------
+        # UPDATE CONFIGURATION PIPELINES
+        # --------------------------------------------------
+
+        'ENABLE_AUTOMATIC' = @(
+            'BACKUP_CONFIGURATION'
+            'ENABLE_AUTOMATIC_UPDATES'
+            'SHOW_STATUS'
+        )
+        'DISABLE_AUTOMATIC' = @(
+            'BACKUP_CONFIGURATION'
+            'DISABLE_AUTOMATIC_UPDATES'
+            'SHOW_STATUS'
+            'SHOW_MANUAL_UPDATE_WARNING'
+        )
+        'REMOVE_OVERRIDES' = @(
+            'BACKUP_CONFIGURATION'
+            'REMOVE_UPDATE_OVERRIDES'
+            'SHOW_STATUS'
+        )
+
+        # --------------------------------------------------
+        # SERVICE PIPELINES
+        # --------------------------------------------------
+
+        'ENABLE_SERVICE' = @(
+            'BACKUP_CONFIGURATION'
+            'ENABLE_UPDATE_SERVICE'
+            'START_UPDATE_SERVICE'
+            'SHOW_SERVICE'
+        )
+        'START_SERVICE' = @(
+            'BACKUP_CONFIGURATION'
+            'START_UPDATE_SERVICE'
+            'SHOW_SERVICE'
+        )
+        'STOP_SERVICE' = @(
+            'BACKUP_CONFIGURATION'
+            'STOP_UPDATE_SERVICE'
+            'SHOW_SERVICE'
+        )
+        'RESTART_SERVICE' = @(
+            'BACKUP_CONFIGURATION'
+            'RESTART_UPDATE_SERVICE'
+            'SHOW_SERVICE'
+        )
+
+        # --------------------------------------------------
+        # COMBINED UPDATE PIPELINES
+        # --------------------------------------------------
+
+        'ENABLE_ALL' = @(
+            'BACKUP_CONFIGURATION'
+            'REMOVE_UPDATE_OVERRIDES'
+            'ENABLE_AUTOMATIC_UPDATES'
+            'ENABLE_UPDATE_SERVICE'
+            'START_UPDATE_SERVICE'
+            'SHOW_STATUS'
+            'SHOW_RESUME_INSTRUCTIONS'
+            'OPEN_UPDATE_SETTINGS'
+        )
+        'DISABLE_ALL' = @(
+            'BACKUP_CONFIGURATION'
+            'DISABLE_AUTOMATIC_UPDATES'
+            'STOP_UPDATE_SERVICE'
+            'SHOW_STATUS'
+            'SHOW_MANUAL_UPDATE_WARNING'
+        )
+
+        # --------------------------------------------------
+        # CONFIGURATION BACKUP PIPELINES
+        # --------------------------------------------------
+
         'BACKUP' = @(
-            @{
-                'Command' = 'Backup-WindowsUpdateConfiguration'
-                'Args' = @{
-                    'Config' = '@config'
-                }
-                'Output' = 'Host'
-            }
+            'BACKUP_CONFIGURATION'
         )
         'RESTORE' = @(
-            @{
-                'Command' = 'Restore-WindowsUpdateBackup'
-                'Args' = @{
-                    'Config' = '@config'
-                }
-                'Output' = 'Host'
-            }
+            'RESTORE_CONFIGURATION'
+            'SHOW_STATUS'
         )
+
+        # --------------------------------------------------
+        # SYSTEM SETTINGS PIPELINES
+        # --------------------------------------------------
+
+        'PAUSE' = @(
+            'BACKUP_CONFIGURATION'
+            'SHOW_PAUSE_INSTRUCTIONS'
+            'OPEN_UPDATE_SETTINGS'
+        )
+        'SETTINGS' = @(
+            'OPEN_UPDATE_SETTINGS'
+        )
+
+        # --------------------------------------------------
+        # FILE MANAGEMENT PIPELINES
+        # --------------------------------------------------
+
         'FOLDER' = @(
-            @{
-                'Command' = 'Invoke-Item'
-                'Args' = @{
-                    'LiteralPath' = '@config.BackupPath'
-                }
-                'Output' = 'Host'
-            }
+            'OPEN_BACKUP_FOLDER'
         )
     }
 }

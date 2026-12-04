@@ -1,7 +1,8 @@
 #requires -Version 5.1
 
-$DEFAULT_SERVICE_TIMEOUT  = 30
-
+# ==================================================
+# SERVICE STATUS FUNCTIONS
+# ==================================================
 
 function Get-ServiceStatus {
     param(
@@ -31,31 +32,35 @@ function Assert-ServiceStatus {
 }
 
 
+# ==================================================
+# SERVICE CONTROL FUNCTIONS
+# ==================================================
+
 function Stop-SystemService {
     param(
         [string]$Name,
-        [int]$Timeout = $DEFAULT_SERVICE_TIMEOUT
+        [int]$Timeout = 30
     )
     $service = Get-Service -Name $Name -ErrorAction Stop
-    if ($service.Status -ne "Stopped") {
+    if ($service.Status -ne 'Stopped') {
         Stop-Service -Name $Name -ErrorAction Stop
         $service.WaitForStatus(
             [ServiceProcess.ServiceControllerStatus]::Stopped,
             [TimeSpan]::FromSeconds($Timeout)
         )
     }
-    Assert-ServiceStatus -Name $Name -Status "Stopped"
+    Assert-ServiceStatus -Name $Name -Status 'Stopped'
 }
 
 
 function Start-SystemService {
     param(
         [string]$Name,
-        [int]$Timeout = $DEFAULT_SERVICE_TIMEOUT
+        [int]$Timeout = 30
     )
     $service = Get-Service -Name $Name -ErrorAction Stop
-    if ($service.Status -ne "Running") {
-        if ($service.StartType -eq "Disabled") {
+    if ($service.Status -ne 'Running') {
+        if ($service.StartType -eq 'Disabled') {
             throw "Service startup is disabled: $Name"
         }
         Start-Service -Name $Name -ErrorAction Stop
@@ -64,17 +69,17 @@ function Start-SystemService {
             [TimeSpan]::FromSeconds($Timeout)
         )
     }
-    Assert-ServiceStatus -Name $Name -Status "Running"
+    Assert-ServiceStatus -Name $Name -Status 'Running'
 }
 
 
 function Restart-SystemService {
     param(
         [string]$Name,
-        [int]$Timeout = $DEFAULT_SERVICE_TIMEOUT
+        [int]$Timeout = 30
     )
-    Assert-ServiceStatus -Name $Name -Status "Running"
-    if ((Get-ServiceStartupStatus -Name $Name) -eq "Disabled") {
+    Assert-ServiceStatus -Name $Name -Status 'Running'
+    if ((Get-ServiceStartupStatus -Name $Name) -eq 'Disabled') {
         throw "Cannot restart a disabled service: $Name"
     }
     try {
@@ -86,6 +91,10 @@ function Restart-SystemService {
 }
 
 
+# ==================================================
+# SERVICE CONFIGURATION FUNCTIONS
+# ==================================================
+
 function Get-ServiceConfiguration {
     param(
         [string]$Name,
@@ -95,7 +104,7 @@ function Get-ServiceConfiguration {
     )
     $status = Get-ServiceStatus -Name $Name
     $registry = Get-ItemProperty -LiteralPath $RegistryPath -ErrorAction Stop
-    if ($RequireStable -and $status -notin @("Running", "Stopped")) {
+    if ($RequireStable -and $status -notin @('Running', 'Stopped')) {
         throw "Service is not in a stable state: $Name"
     }
     if ($registry.Start -notin @(2, 3, 4)) {
@@ -106,7 +115,7 @@ function Get-ServiceConfiguration {
         ServiceName = $Name
         Start       = [int]$registry.Start
         Delayed     = [int]$registry.DelayedAutoStart
-        Running     = ($status -eq "Running")
+        Running     = ($status -eq 'Running')
         Status      = $status
     }
 }
@@ -120,15 +129,15 @@ function Get-ServiceStartupMode {
     switch ($Start) {
         2 {
             if ($Delayed -eq 1) {
-                return "delayed-auto"
+                return 'delayed-auto'
             }
-            return "auto"
+            return 'auto'
         }
         3 {
-            return "demand"
+            return 'demand'
         }
         4 {
-            return "disabled"
+            return 'disabled'
         }
         default {
             throw "Unsupported service startup mode: $Start"
@@ -136,6 +145,24 @@ function Get-ServiceStartupMode {
     }
 }
 
+
+function Set-ServiceStartupMode {
+    param(
+        [string]$Name,
+        [string]$ServiceControlPath,
+        [ValidateSet('auto', 'delayed-auto', 'demand', 'disabled')]
+        [string]$Mode
+    )
+    $output = & $ServiceControlPath config $Name 'start=' $Mode
+    if ($LASTEXITCODE -ne 0) {
+        throw ('Unable to configure service {0}: {1}' -f $Name, ($output -join ' '))
+    }
+}
+
+
+# ==================================================
+# SERVICE VALIDATION FUNCTIONS
+# ==================================================
 
 function Test-ServiceConfiguration {
     param(
@@ -183,19 +210,9 @@ function Compare-ServiceConfigurations {
 }
 
 
-function Set-ServiceStartupMode {
-    param(
-        [string]$Name,
-        [string]$ServiceControlPath,
-        [ValidateSet("auto", "delayed-auto", "demand", "disabled")]
-        [string]$Mode
-    )
-    $output = & $ServiceControlPath config $Name "start=" $Mode
-    if ($LASTEXITCODE -ne 0) {
-        throw ("Unable to configure service {0}: {1}" -f $Name, ($output -join " "))
-    }
-}
-
+# ==================================================
+# SERVICE RESTORATION FUNCTIONS
+# ==================================================
 
 function Restore-ServiceConfiguration {
     param(
@@ -204,57 +221,84 @@ function Restore-ServiceConfiguration {
         [string]$RegistryPath,
         [string]$ComputerName,
         [string]$ServiceControlPath,
-        [int]$Timeout = $DEFAULT_SERVICE_TIMEOUT
+        [int]$Timeout = 30
     )
-    if (-not (Test-ServiceConfiguration -Configuration $Configuration -Name $Name -ComputerName $ComputerName)) {
-        throw "Invalid saved service configuration."
+    if (-not (Test-ServiceConfiguration `
+        -Configuration $Configuration `
+        -Name $Name `
+        -ComputerName $ComputerName)) {
+        throw 'Invalid saved service configuration.'
     }
-    $current = Get-ServiceConfiguration -Name $Name -RegistryPath $RegistryPath -ComputerName $ComputerName
+    $current = Get-ServiceConfiguration `
+        -Name $Name `
+        -RegistryPath $RegistryPath `
+        -ComputerName $ComputerName
     if (Compare-ServiceConfigurations -Expected $Configuration -Actual $current) {
         return
     }
-    $mode = Get-ServiceStartupMode -Start $Configuration.Start -Delayed $Configuration.Delayed
+    $mode = Get-ServiceStartupMode `
+        -Start $Configuration.Start `
+        -Delayed $Configuration.Delayed
     if (-not $Configuration.Running -and $current.Running) {
         Stop-SystemService -Name $Name -Timeout $Timeout
     }
-    if ($Configuration.Running -and $mode -eq "disabled") {
-        if ((Get-ServiceStatus -Name $Name) -ne "Running") {
-            Set-ServiceStartupMode -Name $Name -ServiceControlPath $ServiceControlPath -Mode "demand"
+    if ($Configuration.Running -and $mode -eq 'disabled') {
+        if ((Get-ServiceStatus -Name $Name) -ne 'Running') {
+            Set-ServiceStartupMode `
+                -Name $Name `
+                -ServiceControlPath $ServiceControlPath `
+                -Mode 'demand'
             try {
                 Start-SystemService -Name $Name -Timeout $Timeout
             }
             finally {
-                Set-ServiceStartupMode -Name $Name -ServiceControlPath $ServiceControlPath -Mode $mode
+                Set-ServiceStartupMode `
+                    -Name $Name `
+                    -ServiceControlPath $ServiceControlPath `
+                    -Mode $mode
             }
         }
         else {
-            Set-ServiceStartupMode -Name $Name -ServiceControlPath $ServiceControlPath -Mode $mode
+            Set-ServiceStartupMode `
+                -Name $Name `
+                -ServiceControlPath $ServiceControlPath `
+                -Mode $mode
         }
     }
     else {
-        Set-ServiceStartupMode -Name $Name -ServiceControlPath $ServiceControlPath -Mode $mode
+        Set-ServiceStartupMode `
+            -Name $Name `
+            -ServiceControlPath $ServiceControlPath `
+            -Mode $mode
         if ($Configuration.Running) {
             Start-SystemService -Name $Name -Timeout $Timeout
         }
     }
-    $actual = Get-ServiceConfiguration -Name $Name -RegistryPath $RegistryPath -ComputerName $ComputerName
+    $actual = Get-ServiceConfiguration `
+        -Name $Name `
+        -RegistryPath $RegistryPath `
+        -ComputerName $ComputerName
     if (-not (Compare-ServiceConfigurations -Expected $Configuration -Actual $actual)) {
         throw "Service configuration verification failed: $Name"
     }
 }
 
 
+# ==================================================
+# MODULE EXPORTS
+# ==================================================
+
 Export-ModuleMember -Function @(
-    "Get-ServiceStatus",
-    "Get-ServiceStartupStatus",
-    "Assert-ServiceStatus",
-    "Stop-SystemService",
-    "Start-SystemService",
-    "Restart-SystemService",
-    "Get-ServiceConfiguration",
-    "Get-ServiceStartupMode",
-    "Test-ServiceConfiguration",
-    "Compare-ServiceConfigurations",
-    "Set-ServiceStartupMode",
-    "Restore-ServiceConfiguration"
+    'Get-ServiceStatus'
+    'Get-ServiceStartupStatus'
+    'Assert-ServiceStatus'
+    'Stop-SystemService'
+    'Start-SystemService'
+    'Restart-SystemService'
+    'Get-ServiceConfiguration'
+    'Get-ServiceStartupMode'
+    'Set-ServiceStartupMode'
+    'Test-ServiceConfiguration'
+    'Compare-ServiceConfigurations'
+    'Restore-ServiceConfiguration'
 )

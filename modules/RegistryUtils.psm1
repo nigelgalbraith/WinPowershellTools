@@ -1,7 +1,8 @@
 #requires -Version 5.1
 
-
-
+# ==================================================
+# REGISTRY INFORMATION FUNCTIONS
+# ==================================================
 
 function Get-RegistryProperties {
     param(
@@ -60,48 +61,16 @@ function Get-RegistryConfiguration {
         [System.Collections.IDictionary]$RegistryProperties
     )
     foreach ($path in $RegistryProperties.Keys) {
-        Get-RegistrySnapshot -Path $path -Properties $RegistryProperties[$path]
+        Get-RegistrySnapshot `
+            -Path $path `
+            -Properties $RegistryProperties[$path]
     }
 }
 
 
-function Remove-RegistryProperties {
-    param(
-        [string]$Path,
-        [string[]]$Properties
-    )
-    if (-not (Test-Path -LiteralPath $Path -ErrorAction Stop)) {
-        return
-    }
-    $key = Get-Item -LiteralPath $Path -ErrorAction Stop
-    try {
-        $names = @($key.GetValueNames())
-    }
-    finally {
-        $key.Dispose()
-    }
-    foreach ($property in $Properties) {
-        if ($names -contains $property) {
-            Remove-ItemProperty -LiteralPath $Path -Name $property -ErrorAction Stop
-        }
-    }
-}
-
-
-function Test-RegistryPropertiesRemoved {
-    param(
-        [string]$Path,
-        [string[]]$Properties
-    )
-    $snapshot = @(Get-RegistrySnapshot -Path $Path -Properties $Properties)
-    foreach ($entry in $snapshot) {
-        if ($entry.Present) {
-            return $false
-        }
-    }
-    return $true
-}
-
+# ==================================================
+# REGISTRY VALUE FUNCTIONS
+# ==================================================
 
 function Convert-RegistryValue {
     param(
@@ -109,22 +78,22 @@ function Convert-RegistryValue {
         [string]$Type
     )
     switch ($Type) {
-        "DWord" {
+        'DWord' {
             return [int]$Value
         }
-        "QWord" {
+        'QWord' {
             return [long]$Value
         }
-        "Binary" {
+        'Binary' {
             return ,([byte[]]$Value)
         }
-        "MultiString" {
+        'MultiString' {
             return ,([string[]]$Value)
         }
-        "String" {
+        'String' {
             return [string]$Value
         }
-        "ExpandString" {
+        'ExpandString' {
             return [string]$Value
         }
         default {
@@ -155,6 +124,53 @@ function Set-RegistryValue {
 }
 
 
+function Remove-RegistryProperties {
+    param(
+        [string]$Path,
+        [string[]]$Properties
+    )
+    if (-not (Test-Path -LiteralPath $Path -ErrorAction Stop)) {
+        return
+    }
+    $key = Get-Item -LiteralPath $Path -ErrorAction Stop
+    try {
+        $names = @($key.GetValueNames())
+    }
+    finally {
+        $key.Dispose()
+    }
+    foreach ($property in $Properties) {
+        if ($names -contains $property) {
+            Remove-ItemProperty `
+                -LiteralPath $Path `
+                -Name $property `
+                -ErrorAction Stop
+        }
+    }
+}
+
+
+# ==================================================
+# REGISTRY VALIDATION FUNCTIONS
+# ==================================================
+
+function Test-RegistryPropertiesRemoved {
+    param(
+        [string]$Path,
+        [string[]]$Properties
+    )
+    $snapshot = @(Get-RegistrySnapshot `
+        -Path $Path `
+        -Properties $Properties)
+    foreach ($entry in $snapshot) {
+        if ($entry.Present) {
+            return $false
+        }
+    }
+    return $true
+}
+
+
 function Test-RegistrySnapshotStructure {
     param(
         [object[]]$Snapshot,
@@ -171,7 +187,7 @@ function Test-RegistrySnapshotStructure {
         if ($entry.Present -isnot [bool]) {
             return $false
         }
-        $identity = $entry.Path + "|" + $entry.Name
+        $identity = $entry.Path + '|' + $entry.Name
         if ($seen.ContainsKey($identity)) {
             return $false
         }
@@ -186,7 +202,9 @@ function Test-RegistrySnapshotStructure {
         }
         if ($entry.Present) {
             try {
-                [void](Convert-RegistryValue -Value $entry.Value -Type $entry.Type)
+                [void](Convert-RegistryValue `
+                    -Value $entry.Value `
+                    -Type $entry.Type)
             }
             catch {
                 return $false
@@ -206,31 +224,14 @@ function Test-RegistrySnapshotStructure {
 }
 
 
-function Restore-RegistrySnapshot {
-    param(
-        [object[]]$Snapshot,
-        [System.Collections.IDictionary]$RegistryProperties
-    )
-    if (-not (Test-RegistrySnapshotStructure -Snapshot $Snapshot -RegistryProperties $RegistryProperties)) {
-        throw "Invalid registry snapshot."
-    }
-    foreach ($entry in $Snapshot) {
-        if ($entry.Present) {
-            Set-RegistryValue -Path $entry.Path -Name $entry.Name -Value $entry.Value -Type $entry.Type
-        }
-        else {
-            Remove-RegistryProperties -Path $entry.Path -Properties @($entry.Name)
-        }
-    }
-}
-
-
 function Test-RegistrySnapshot {
     param(
         [object[]]$Snapshot
     )
     foreach ($entry in $Snapshot) {
-        $actual = Get-RegistrySnapshot -Path $entry.Path -Properties @($entry.Name)
+        $actual = Get-RegistrySnapshot `
+            -Path $entry.Path `
+            -Properties @($entry.Name)
         if ($actual.Present -ne $entry.Present) {
             return $false
         }
@@ -240,9 +241,15 @@ function Test-RegistrySnapshot {
         if ($actual.Type -ne $entry.Type) {
             return $false
         }
-        $expectedValue = Convert-RegistryValue -Value $entry.Value -Type $entry.Type
-        $actualValue = Convert-RegistryValue -Value $actual.Value -Type $actual.Type
-        if (-not (Compare-Objects -Expected $expectedValue -Actual $actualValue)) {
+        $expectedValue = Convert-RegistryValue `
+            -Value $entry.Value `
+            -Type $entry.Type
+        $actualValue = Convert-RegistryValue `
+            -Value $actual.Value `
+            -Type $actual.Type
+        if (-not (Compare-Objects `
+            -Expected $expectedValue `
+            -Actual $actualValue)) {
             return $false
         }
     }
@@ -250,15 +257,50 @@ function Test-RegistrySnapshot {
 }
 
 
+# ==================================================
+# REGISTRY RESTORATION FUNCTIONS
+# ==================================================
+
+function Restore-RegistrySnapshot {
+    param(
+        [object[]]$Snapshot,
+        [System.Collections.IDictionary]$RegistryProperties
+    )
+    if (-not (Test-RegistrySnapshotStructure `
+        -Snapshot $Snapshot `
+        -RegistryProperties $RegistryProperties)) {
+        throw 'Invalid registry snapshot.'
+    }
+    foreach ($entry in $Snapshot) {
+        if ($entry.Present) {
+            Set-RegistryValue `
+                -Path $entry.Path `
+                -Name $entry.Name `
+                -Value $entry.Value `
+                -Type $entry.Type
+        }
+        else {
+            Remove-RegistryProperties `
+                -Path $entry.Path `
+                -Properties @($entry.Name)
+        }
+    }
+}
+
+
+# ==================================================
+# MODULE EXPORTS
+# ==================================================
+
 Export-ModuleMember -Function @(
-    "Get-RegistryProperties",
-    "Get-RegistrySnapshot",
-    "Get-RegistryConfiguration",
-    "Remove-RegistryProperties",
-    "Test-RegistryPropertiesRemoved",
-    "Convert-RegistryValue",
-    "Set-RegistryValue",
-    "Test-RegistrySnapshotStructure",
-    "Restore-RegistrySnapshot",
-    "Test-RegistrySnapshot"
+    'Get-RegistryProperties'
+    'Get-RegistrySnapshot'
+    'Get-RegistryConfiguration'
+    'Convert-RegistryValue'
+    'Set-RegistryValue'
+    'Remove-RegistryProperties'
+    'Test-RegistryPropertiesRemoved'
+    'Test-RegistrySnapshotStructure'
+    'Test-RegistrySnapshot'
+    'Restore-RegistrySnapshot'
 )

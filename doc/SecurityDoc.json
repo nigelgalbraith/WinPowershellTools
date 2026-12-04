@@ -16,7 +16,7 @@
     },
     "DESCRIPTION": {
         "general": "Required application settings for this tool.",
-        "general.backup_folder": "Single folder name beneath the current Windows user Desktop. Existing backups are retained.",
+        "general.backup_folder": "Single folder name beneath the current Windows user Desktop. Stores Microsoft Defender and SmartScreen configuration backups. Existing backups are retained.",
         "general.menu_width": "Console menu width, integer 40 to 160."
     }
 }

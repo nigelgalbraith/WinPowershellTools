@@ -64,7 +64,9 @@ function Read-ToolConfig {
                     throw "general.$key must be an integer between $($rule.Minimum) and $($rule.Maximum)."
                 }
             }
-            default { throw "Unsupported validation type: $($rule.Type)" }
+            default {
+                throw "Unsupported validation type: $($rule.Type)"
+            }
         }
         $config[$rule.Target] = $value
     }
@@ -117,6 +119,41 @@ function Resolve-ToolArguments {
 }
 
 
+function Resolve-PipelineSteps {
+    param(
+        [hashtable]$Definition,
+        [string]$State
+    )
+    if (-not $Definition.PIPELINE_STATES.ContainsKey($State)) {
+        throw "Unknown pipeline state: $State"
+    }
+    foreach ($reference in @($Definition.PIPELINE_STATES[$State])) {
+        if ($reference -is [string]) {
+            if (-not $Definition.ContainsKey('PIPELINE_STEPS')) {
+                throw "Pipeline step dictionary missing: $State"
+            }
+            if ($Definition.PIPELINE_STEPS -isnot [hashtable]) {
+                throw 'PIPELINE_STEPS must be a hashtable.'
+            }
+            if (-not $Definition.PIPELINE_STEPS.ContainsKey($reference)) {
+                throw "Unknown pipeline step: $reference in $State"
+            }
+            $step = $Definition.PIPELINE_STEPS[$reference]
+        }
+        elseif ($reference -is [hashtable]) {
+            $step = $reference
+        }
+        else {
+            throw "Invalid pipeline step in $State"
+        }
+        if ($step -isnot [hashtable]) {
+            throw "Invalid pipeline step definition in $State"
+        }
+        $step
+    }
+}
+
+
 function Test-ToolDefinition {
     param(
         [hashtable]$Definition,
@@ -129,7 +166,9 @@ function Test-ToolDefinition {
         throw 'Tool must define option 0 as Return.'
     }
     foreach ($key in $Definition.ACTIONS.Keys) {
-        if ($key -eq '0') { continue }
+        if ($key -eq '0') {
+            continue
+        }
         if ($key -notmatch '^[1-9][0-9]*$') {
             throw "Invalid menu option: $key"
         }
@@ -138,15 +177,34 @@ function Test-ToolDefinition {
             throw "Missing pipeline for action $key."
         }
     }
+    $steps = @()
+    if ($Definition.ContainsKey('PIPELINE_STEPS')) {
+        if ($Definition.PIPELINE_STEPS -isnot [hashtable]) {
+            throw 'PIPELINE_STEPS must be a hashtable.'
+        }
+        $steps += @($Definition.PIPELINE_STEPS.Values)
+    }
     foreach ($state in $Definition.PIPELINE_STATES.Keys) {
-        $steps = @($Definition.PIPELINE_STATES[$state])
-        if ($steps.Count -eq 0) { throw "Empty pipeline: $state" }
-        foreach ($step in $steps) {
-            $null = Get-Command -Name $step.Command -ErrorAction Stop
-            $null = Resolve-ToolArguments -Arguments $step.Args -Config $Config
-            if ($step.Output -notin @('Host', 'List', 'Table', 'Discard')) {
-                throw "Unsupported pipeline output: $($step.Output)"
-            }
+        $pipeline = @(Resolve-PipelineSteps -Definition $Definition -State $state)
+        if ($pipeline.Count -eq 0) {
+            throw "Empty pipeline: $state"
+        }
+        $steps += $pipeline
+    }
+    foreach ($step in $steps) {
+        if ($step -isnot [hashtable]) {
+            throw 'Pipeline step must be a hashtable.'
+        }
+        if (-not $step.Command) {
+            throw 'Pipeline step command is missing.'
+        }
+        if ($step.Args -isnot [hashtable]) {
+            throw "Invalid arguments for pipeline command: $($step.Command)"
+        }
+        $null = Get-Command -Name $step.Command -ErrorAction Stop
+        $null = Resolve-ToolArguments -Arguments $step.Args -Config $Config
+        if ($step.Output -notin @('Host', 'List', 'Table', 'Discard')) {
+            throw "Unsupported pipeline output: $($step.Output)"
         }
     }
     $null = Get-Command -Name $Definition.STATUS_FN_CONFIG.Command -ErrorAction Stop
@@ -213,19 +271,27 @@ function Invoke-ToolMenu {
             }
         }
         catch {
-            $status = [ordered]@{ 'Status error' = $_.Exception.Message; 'Backup folder' = $Config.BackupPath }
+            $status = [ordered]@{
+                'Status error' = $_.Exception.Message
+                'Backup folder' = $Config.BackupPath
+            }
         }
         Show-Menu -Title $Definition.TOOL_TYPE -Width $Config.MenuWidth -Options $options -Colors $colors -Status $status
         $choice = ([string](Read-Host $SelectionPrompt)).Trim()
-        if ($choice -eq '0') { return }
+        if ($choice -eq '0') {
+            return
+        }
         try {
             if ($choice -eq 'H') {
                 Show-ToolConfigDoc -Root $Root -Definition $Definition
             }
             elseif ($Definition.ACTIONS.ContainsKey($choice)) {
                 $action = $Definition.ACTIONS[$choice]
-                if ($action.Confirm -and -not (Confirm-Operation -Message $action.Confirm -Prompt $Config.ConfirmPrompt -Response $Config.ConfirmResponse)) { continue }
-                Invoke-ToolPipeline -Steps $Definition.PIPELINE_STATES[$action.ExecuteState] -Config $Config
+                if ($action.Confirm -and -not (Confirm-Operation -Message $action.Confirm -Prompt $Config.ConfirmPrompt -Response $Config.ConfirmResponse)) {
+                    continue
+                }
+                $steps = @(Resolve-PipelineSteps -Definition $Definition -State $action.ExecuteState)
+                Invoke-ToolPipeline -Steps $steps -Config $Config
             }
             else {
                 Write-Host 'Invalid selection.' -ForegroundColor Yellow
@@ -247,6 +313,7 @@ Export-ModuleMember -Function @(
     'Read-ToolConfig',
     'Show-ToolConfigDoc',
     'Resolve-ToolArguments',
+    'Resolve-PipelineSteps',
     'Test-ToolDefinition',
     'Invoke-ToolPipeline',
     'Invoke-ToolMenu'

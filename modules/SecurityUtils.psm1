@@ -1,5 +1,9 @@
 #requires -Version 5.1
 
+# ==================================================
+# STATUS FUNCTIONS
+# ==================================================
+
 function Get-DefenderStatus {
     param(
         [hashtable]$Config
@@ -7,21 +11,21 @@ function Get-DefenderStatus {
     $preferences = Get-MpPreference -ErrorAction Stop
     $status = Get-MpComputerStatus -ErrorAction Stop
     return [PSCustomObject]@{
-        AntivirusEnabled           = $status.AntivirusEnabled
-        AntivirusService           = $status.AMServiceEnabled
-        RealtimeProtection         = $status.RealTimeProtectionEnabled
-        BehaviorMonitoring         = $status.BehaviorMonitorEnabled
-        IOAVProtection             = $status.IoavProtectionEnabled
-        ScriptScanningPreference   = if ($null -ne $preferences.DisableScriptScanning) { -not $preferences.DisableScriptScanning } else { "Unknown" }
-        BlockAtFirstSeenPreference  = if ($null -ne $preferences.DisableBlockAtFirstSeen) { -not $preferences.DisableBlockAtFirstSeen } else { "Unknown" }
-        ArchiveScanningPreference   = if ($null -ne $preferences.DisableArchiveScanning) { -not $preferences.DisableArchiveScanning } else { "Unknown" }
-        TamperProtection            = $status.IsTamperProtected
-        MAPSReporting               = $Config.MAPSStates[[string][int]$preferences.MAPSReporting]
-        SampleSubmission            = $Config.SampleStates[[string][int]$preferences.SubmitSamplesConsent]
-        PUAProtection               = $Config.PUAStates[[string][int]$preferences.PUAProtection]
-        SignatureVersion            = $status.AntivirusSignatureVersion
-        SignatureLastUpdated        = $status.AntivirusSignatureLastUpdated
-        SignaturesOutOfDate         = $status.DefenderSignaturesOutOfDate
+        AntivirusEnabled          = $status.AntivirusEnabled
+        AntivirusService          = $status.AMServiceEnabled
+        RealtimeProtection        = $status.RealTimeProtectionEnabled
+        BehaviorMonitoring        = $status.BehaviorMonitorEnabled
+        IOAVProtection            = $status.IoavProtectionEnabled
+        ScriptScanningPreference  = if ($null -ne $preferences.DisableScriptScanning) { -not $preferences.DisableScriptScanning } else { 'Unknown' }
+        BlockAtFirstSeenPreference = if ($null -ne $preferences.DisableBlockAtFirstSeen) { -not $preferences.DisableBlockAtFirstSeen } else { 'Unknown' }
+        ArchiveScanningPreference = if ($null -ne $preferences.DisableArchiveScanning) { -not $preferences.DisableArchiveScanning } else { 'Unknown' }
+        TamperProtection          = $status.IsTamperProtected
+        MAPSReporting             = $Config.MAPSStates[[string][int]$preferences.MAPSReporting]
+        SampleSubmission          = $Config.SampleStates[[string][int]$preferences.SubmitSamplesConsent]
+        PUAProtection             = $Config.PUAStates[[string][int]$preferences.PUAProtection]
+        SignatureVersion          = $status.AntivirusSignatureVersion
+        SignatureLastUpdated      = $status.AntivirusSignatureLastUpdated
+        SignaturesOutOfDate       = $status.DefenderSignaturesOutOfDate
     }
 }
 
@@ -39,6 +43,142 @@ function Get-SmartScreenStatus {
     }
 }
 
+
+function Get-SecurityMenuStatus {
+    param(
+        [hashtable]$Config
+    )
+    $defender = Get-MpComputerStatus -ErrorAction Stop
+    $smartScreen = Get-SmartScreenStatus -Config $Config
+    $backups = @(Get-BackupFiles `
+        -Path $Config.BackupPath `
+        -Filter $Config.BackupFilter `
+        -Prefixes @($Config.BackupPrefix))
+    return [ordered]@{
+        'Antivirus'                  = $defender.AntivirusEnabled
+        'Real-time'                  = $defender.RealTimeProtectionEnabled
+        'Behaviour monitoring'       = $defender.BehaviorMonitorEnabled
+        'IOAV protection'            = $defender.IoavProtectionEnabled
+        'Tamper protection'          = $defender.IsTamperProtected
+        'Windows SmartScreen policy' = $smartScreen.WindowsSmartScreen
+        'Edge SmartScreen policy'    = $smartScreen.EdgeSmartScreen
+        'Edge PUA policy'            = $smartScreen.EdgePUABlocking
+        'Backups found'              = $backups.Count
+        'Backup folder'              = $Config.BackupPath
+    }
+}
+
+
+# ==================================================
+# SECURITY PROTECTION FUNCTIONS
+# ==================================================
+
+function Enable-SecuritySetting {
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$Config,
+        [Parameter(Mandatory)]
+        [string]$Setting
+    )
+    if ($Config.DefenderSettings.ContainsKey($Setting)) {
+        $settings = @{
+            $Setting = $Config.DefenderSettings[$Setting]
+        }
+        Set-MpPreference @settings -ErrorAction Stop
+        $preferences = Get-MpPreference -ErrorAction Stop
+        if ($null -eq $preferences.PSObject.Properties[$Setting] -or
+            $null -eq $preferences.$Setting -or
+            $preferences.$Setting -ne $settings[$Setting]) {
+            throw "Defender preference could not be verified: $Setting"
+        }
+        if ($Setting -eq 'DisableRealtimeMonitoring') {
+            $status = Get-MpComputerStatus -ErrorAction Stop
+            if (-not $status.AntivirusEnabled -or
+                -not $status.RealTimeProtectionEnabled) {
+                throw 'Active antivirus or real-time protection could not be confirmed.'
+            }
+        }
+        Write-Host "Defender preference configured: $Setting" -ForegroundColor Green
+        return
+    }
+    foreach ($path in $Config.RegistryProperties.Keys) {
+        if ($Config.RegistryProperties[$path] -notcontains $Setting) {
+            continue
+        }
+        Set-RegistryValue `
+            -Path $path `
+            -Name $Setting `
+            -Value $Config.PolicyEnabled `
+            -Type $Config.PolicyType
+        $actual = Get-RegistrySnapshot `
+            -Path $path `
+            -Properties @($Setting)
+        if (-not $actual.Present -or
+            $actual.Value -ne $Config.PolicyEnabled -or
+            $actual.Type -ne $Config.PolicyType) {
+            throw "SmartScreen policy could not be verified: $Setting"
+        }
+        Write-Host "SmartScreen policy configured: $Setting" -ForegroundColor Green
+        return
+    }
+    throw "Unknown security setting: $Setting"
+}
+
+
+function Disable-SecuritySetting {
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$Config,
+        [Parameter(Mandatory)]
+        [string]$Setting
+    )
+    if ($Config.DisableDefenderSettings.ContainsKey($Setting)) {
+        $settings = @{
+            $Setting = $Config.DisableDefenderSettings[$Setting]
+        }
+        Set-MpPreference @settings -ErrorAction Stop
+        $preferences = Get-MpPreference -ErrorAction Stop
+        if ($null -eq $preferences.PSObject.Properties[$Setting] -or
+            $null -eq $preferences.$Setting -or
+            $preferences.$Setting -ne $settings[$Setting]) {
+            throw "Defender preference could not be verified: $Setting"
+        }
+        if ($Setting -eq 'DisableRealtimeMonitoring') {
+            $status = Get-MpComputerStatus -ErrorAction Stop
+            if ($status.RealTimeProtectionEnabled) {
+                throw 'Real-time protection could not be confirmed as disabled.'
+            }
+        }
+        Write-Host "Defender preference configured: $Setting" -ForegroundColor Yellow
+        return
+    }
+    foreach ($path in $Config.RegistryProperties.Keys) {
+        if ($Config.RegistryProperties[$path] -notcontains $Setting) {
+            continue
+        }
+        Set-RegistryValue `
+            -Path $path `
+            -Name $Setting `
+            -Value $Config.PolicyDisabled `
+            -Type $Config.PolicyType
+        $actual = Get-RegistrySnapshot `
+            -Path $path `
+            -Properties @($Setting)
+        if (-not $actual.Present -or
+            $actual.Value -ne $Config.PolicyDisabled -or
+            $actual.Type -ne $Config.PolicyType) {
+            throw "SmartScreen policy could not be verified: $Setting"
+        }
+        Write-Host "SmartScreen policy configured: $Setting" -ForegroundColor Yellow
+        return
+    }
+    throw "Unknown security setting: $Setting"
+}
+
+
+# ==================================================
+# CONFIGURATION BACKUP FUNCTIONS
+# ==================================================
 
 function Backup-SecurityConfiguration {
     param(
@@ -70,69 +210,15 @@ function Backup-SecurityConfiguration {
 }
 
 
-function Enable-SecurityProtection {
-    param(
-        [hashtable]$Config
-    )
-    $settings = $Config.DefenderSettings
-    Set-MpPreference @settings -ErrorAction Stop
-    $preferences = Get-MpPreference -ErrorAction Stop
-    foreach ($property in $settings.Keys) {
-        if ($null -eq $preferences.PSObject.Properties[$property] -or
-            $null -eq $preferences.$property -or
-            $preferences.$property -ne $settings[$property]) {
-            throw "Defender preference could not be verified: $property"
-        }
-    }
-    foreach ($path in $Config.RegistryProperties.Keys) {
-        foreach ($property in $Config.RegistryProperties[$path]) {
-            Set-RegistryValue `
-                -Path $path `
-                -Name $property `
-                -Value $Config.PolicyEnabled `
-                -Type $Config.PolicyType
-            $actual = Get-RegistrySnapshot -Path $path -Properties @($property)
-            if (-not $actual.Present -or
-                $actual.Value -ne $Config.PolicyEnabled -or
-                $actual.Type -ne $Config.PolicyType) {
-                throw "SmartScreen policy could not be verified: $property"
-            }
-        }
-    }
-    $status = Get-MpComputerStatus -ErrorAction Stop
-    if (-not $status.AntivirusEnabled -or -not $status.RealTimeProtectionEnabled) {
-        throw "Active antivirus or real-time protection could not be confirmed."
-    }
-    Write-Host "Security protections configured and verified." -ForegroundColor Green
-}
-
-
-function Get-SecurityMenuStatus {
-    param(
-        [hashtable]$Config
-    )
-    $defender = Get-MpComputerStatus -ErrorAction Stop
-    $smartScreen = Get-SmartScreenStatus -Config $Config
-    $backups = @(Get-BackupFiles `
-        -Path $Config.BackupPath `
-        -Filter $Config.BackupFilter `
-        -Prefixes @($Config.BackupPrefix))
-    return [ordered]@{
-        "Antivirus"                  = $defender.AntivirusEnabled
-        "Real-time"                  = $defender.RealTimeProtectionEnabled
-        "Tamper protection"          = $defender.IsTamperProtected
-        "Windows SmartScreen policy" = $smartScreen.WindowsSmartScreen
-        "Edge SmartScreen policy"    = $smartScreen.EdgeSmartScreen
-        "Backups found"              = $backups.Count
-        "Backup folder"              = $Config.BackupPath
-    }
-}
-
+# ==================================================
+# MODULE EXPORTS
+# ==================================================
 
 Export-ModuleMember -Function @(
-    "Get-DefenderStatus",
-    "Get-SmartScreenStatus",
-    "Backup-SecurityConfiguration",
-    "Enable-SecurityProtection",
-    "Get-SecurityMenuStatus"
+    'Get-DefenderStatus'
+    'Get-SmartScreenStatus'
+    'Get-SecurityMenuStatus'
+    'Enable-SecuritySetting'
+    'Disable-SecuritySetting'
+    'Backup-SecurityConfiguration'
 )

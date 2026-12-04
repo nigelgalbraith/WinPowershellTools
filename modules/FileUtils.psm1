@@ -1,14 +1,15 @@
 #requires -Version 5.1
 
-$DEFAULT_TIMESTAMP_FORMAT = "yyyy-MM-dd_HH-mm-ss-fff"
-
+# ==================================================
+# PATH FUNCTIONS
+# ==================================================
 
 function Get-FullFileSystemPath {
     param(
         [string]$Path
     )
     if ([string]::IsNullOrWhiteSpace($Path)) {
-        throw "Path cannot be empty."
+        throw 'Path cannot be empty.'
     }
     $provider = $null
     $drive = $null
@@ -17,12 +18,16 @@ function Get-FullFileSystemPath {
         [ref]$provider,
         [ref]$drive
     )
-    if ($provider.Name -ne "FileSystem") {
+    if ($provider.Name -ne 'FileSystem') {
         throw "Not a filesystem path: $Path"
     }
     return [IO.Path]::GetFullPath($resolved)
 }
 
+
+# ==================================================
+# VALIDATION FUNCTIONS
+# ==================================================
 
 function Assert-SafePath {
     param(
@@ -76,15 +81,15 @@ function Assert-SafeFileName {
         [string]$Name
     )
     if ([string]::IsNullOrWhiteSpace($Name)) {
-        throw "Filename cannot be empty."
+        throw 'Filename cannot be empty.'
     }
-    if ($Name -in @(".", "..")) {
+    if ($Name -in @('.', '..')) {
         throw "Invalid filename: $Name"
     }
     if ($Name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
         throw "Invalid filename: $Name"
     }
-    if ($Name.EndsWith(".") -or $Name.EndsWith(" ")) {
+    if ($Name.EndsWith('.') -or $Name.EndsWith(' ')) {
         throw "Invalid filename: $Name"
     }
     if ($Name -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)') {
@@ -109,6 +114,10 @@ function Test-AllowedFileName {
     return $true
 }
 
+
+# ==================================================
+# DIRECTORY FUNCTIONS
+# ==================================================
 
 function Initialize-Directory {
     param(
@@ -167,16 +176,20 @@ function Get-DirectoryFiles {
 }
 
 
+# ==================================================
+# BACKUP FILE FUNCTIONS
+# ==================================================
+
 function Get-TimestampedFilePath {
     param(
         [string]$Path,
         [string]$Prefix,
         [string]$Extension,
-        [string]$TimestampFormat = $DEFAULT_TIMESTAMP_FORMAT
+        [string]$TimestampFormat = 'yyyy-MM-dd_HH-mm-ss-fff'
     )
     $timestamp = Get-Date -Format $TimestampFormat
-    $identifier = [guid]::NewGuid().ToString("N").Substring(0, 8)
-    $filename = "{0}_{1}_{2}{3}" -f $Prefix, $timestamp, $identifier, $Extension
+    $identifier = [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $filename = '{0}_{1}_{2}{3}' -f $Prefix, $timestamp, $identifier, $Extension
     Assert-SafeFileName -Name $filename
     $destination = Join-Path $Path $filename
     if (Test-Path -LiteralPath $destination) {
@@ -215,6 +228,10 @@ function Get-BackupFiles {
 }
 
 
+# ==================================================
+# FILE MANAGEMENT FUNCTIONS
+# ==================================================
+
 function Publish-File {
     param(
         [string]$Source,
@@ -232,17 +249,21 @@ function Publish-File {
 }
 
 
+# ==================================================
+# MODULE EXPORTS
+# ==================================================
+
 Export-ModuleMember -Function @(
-    "Get-FullFileSystemPath",
-    "Assert-SafePath",
-    "Assert-Directory",
-    "Assert-RegularFile",
-    "Assert-SafeFileName",
-    "Test-AllowedFileName",
-    "Initialize-Directory",
-    "Get-DirectoryItems",
-    "Get-DirectoryFiles",
-    "Get-TimestampedFilePath",
-    "Get-BackupFiles",
-    "Publish-File"
+    'Get-FullFileSystemPath'
+    'Assert-SafePath'
+    'Assert-Directory'
+    'Assert-RegularFile'
+    'Assert-SafeFileName'
+    'Test-AllowedFileName'
+    'Initialize-Directory'
+    'Get-DirectoryItems'
+    'Get-DirectoryFiles'
+    'Get-TimestampedFilePath'
+    'Get-BackupFiles'
+    'Publish-File'
 )

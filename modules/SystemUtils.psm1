@@ -1,11 +1,13 @@
 #requires -Version 5.1
 
-$DEFAULT_ADMIN_ROLE       = [Security.Principal.WindowsBuiltInRole]::Administrator
-
+# ==================================================
+# ADMINISTRATOR FUNCTIONS
+# ==================================================
 
 function Test-Administrator {
     param(
-        [Security.Principal.WindowsBuiltInRole]$Role = $DEFAULT_ADMIN_ROLE
+        [Parameter(Mandatory)]
+        [Security.Principal.WindowsBuiltInRole]$Role
     )
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     try {
@@ -17,6 +19,10 @@ function Test-Administrator {
     }
 }
 
+
+# ==================================================
+# SYSTEM INFORMATION FUNCTIONS
+# ==================================================
 
 function Get-WindowsBuild {
     param(
@@ -35,6 +41,10 @@ function Get-WindowsBuild {
 }
 
 
+# ==================================================
+# SYSTEM SETTINGS FUNCTIONS
+# ==================================================
+
 function Open-SystemSettings {
     param(
         [string]$URI
@@ -42,6 +52,10 @@ function Open-SystemSettings {
     Start-Process -FilePath $URI -ErrorAction Stop
 }
 
+
+# ==================================================
+# ASSEMBLY FUNCTIONS
+# ==================================================
 
 function Initialize-Assemblies {
     param(
@@ -53,9 +67,13 @@ function Initialize-Assemblies {
 }
 
 
+# ==================================================
+# MODULE EXPORTS
+# ==================================================
+
 Export-ModuleMember -Function @(
-    "Test-Administrator",
-    "Get-WindowsBuild",
-    "Open-SystemSettings",
-    "Initialize-Assemblies"
+    'Test-Administrator'
+    'Get-WindowsBuild'
+    'Open-SystemSettings'
+    'Initialize-Assemblies'
 )

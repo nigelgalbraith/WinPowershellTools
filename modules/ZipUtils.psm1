@@ -1,19 +1,18 @@
 #requires -Version 5.1
 
-$DEFAULT_HASH_ALGORITHM   = "SHA256"
-$DEFAULT_COMPRESSION      = "Optimal"
-$ZIP_ASSEMBLIES = @(
-    "System.IO.Compression",
-    "System.IO.Compression.FileSystem"
-)
-
+# ==================================================
+# ARCHIVE CREATION FUNCTIONS
+# ==================================================
 
 function New-ZipArchive {
     param(
         [System.IO.FileInfo[]]$Files,
         [string]$Destination,
-        [string]$CompressionLevel = $DEFAULT_COMPRESSION,
-        [string[]]$Assemblies = $ZIP_ASSEMBLIES
+        [string]$CompressionLevel = 'Optimal',
+        [string[]]$Assemblies = @(
+            'System.IO.Compression'
+            'System.IO.Compression.FileSystem'
+        )
     )
     Initialize-Assemblies -Assemblies $Assemblies
     $destinationPath = Get-FullFileSystemPath -Path $Destination
@@ -56,12 +55,19 @@ function New-ZipArchive {
 }
 
 
+# ==================================================
+# ARCHIVE VALIDATION FUNCTIONS
+# ==================================================
+
 function Test-ZipArchive {
     param(
         [System.IO.FileInfo[]]$Files,
         [string]$ArchivePath,
-        [string]$Algorithm = $DEFAULT_HASH_ALGORITHM,
-        [string[]]$Assemblies = $ZIP_ASSEMBLIES
+        [string]$Algorithm = 'SHA256',
+        [string[]]$Assemblies = @(
+            'System.IO.Compression'
+            'System.IO.Compression.FileSystem'
+        )
     )
     Initialize-Assemblies -Assemblies $Assemblies
     Assert-RegularFile -Path $ArchivePath
@@ -73,7 +79,8 @@ function Test-ZipArchive {
         }
         $names = @{}
         foreach ($entry in $archive.Entries) {
-            if ($entry.FullName -ne $entry.Name -or $names.ContainsKey($entry.Name)) {
+            if ($entry.FullName -ne $entry.Name -or
+                $names.ContainsKey($entry.Name)) {
                 return $false
             }
             $names[$entry.Name] = $true
@@ -86,8 +93,14 @@ function Test-ZipArchive {
             }
             $stream = $entry.Open()
             try {
-                $archiveHash = (Get-FileHash -InputStream $stream -Algorithm $Algorithm -ErrorAction Stop).Hash
-                $sourceHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm $Algorithm -ErrorAction Stop).Hash
+                $archiveHash = (Get-FileHash `
+                    -InputStream $stream `
+                    -Algorithm $Algorithm `
+                    -ErrorAction Stop).Hash
+                $sourceHash = (Get-FileHash `
+                    -LiteralPath $file.FullName `
+                    -Algorithm $Algorithm `
+                    -ErrorAction Stop).Hash
                 if ($archiveHash -ne $sourceHash) {
                     return $false
                 }
@@ -115,7 +128,10 @@ function Test-ZipEntries {
         if ($entry.FullName -ne $entry.Name) {
             throw "Unsupported archive path: $($entry.FullName)"
         }
-        if (-not (Test-AllowedFileName -Name $entry.Name -Extensions $Extensions -NamePattern $NamePattern)) {
+        if (-not (Test-AllowedFileName `
+            -Name $entry.Name `
+            -Extensions $Extensions `
+            -NamePattern $NamePattern)) {
             throw "Unexpected archive filename: $($entry.Name)"
         }
         if ($names.ContainsKey($entry.Name)) {
@@ -127,13 +143,20 @@ function Test-ZipEntries {
 }
 
 
+# ==================================================
+# ARCHIVE EXTRACTION FUNCTIONS
+# ==================================================
+
 function Expand-ZipArchive {
     param(
         [string]$ArchivePath,
         [string]$Destination,
         [string[]]$Extensions,
         [string]$NamePattern,
-        [string[]]$Assemblies = $ZIP_ASSEMBLIES
+        [string[]]$Assemblies = @(
+            'System.IO.Compression'
+            'System.IO.Compression.FileSystem'
+        )
     )
     Initialize-Assemblies -Assemblies $Assemblies
     Assert-RegularFile -Path $ArchivePath
@@ -142,7 +165,10 @@ function Expand-ZipArchive {
     $destinationPath = Get-FullFileSystemPath -Path $Destination
     $archive = [IO.Compression.ZipFile]::OpenRead($archiveFile)
     try {
-        [void](Test-ZipEntries -Entries @($archive.Entries) -Extensions $Extensions -NamePattern $NamePattern)
+        [void](Test-ZipEntries `
+            -Entries @($archive.Entries) `
+            -Extensions $Extensions `
+            -NamePattern $NamePattern)
         foreach ($entry in $archive.Entries) {
             $target = Join-Path $destinationPath $entry.Name
             Assert-SafePath -Path $target -AllowMissing $true
@@ -152,7 +178,11 @@ function Expand-ZipArchive {
         }
         foreach ($entry in $archive.Entries) {
             $target = Join-Path $destinationPath $entry.Name
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $false)
+            [IO.Compression.ZipFileExtensions]::ExtractToFile(
+                $entry,
+                $target,
+                $false
+            )
         }
     }
     finally {
@@ -161,12 +191,16 @@ function Expand-ZipArchive {
 }
 
 
+# ==================================================
+# VERIFIED BACKUP FUNCTIONS
+# ==================================================
+
 function New-VerifiedBackup {
     param(
         [System.IO.FileInfo[]]$Files,
         [string]$Destination,
-        [string]$CompressionLevel = $DEFAULT_COMPRESSION,
-        [string]$Algorithm = $DEFAULT_HASH_ALGORITHM
+        [string]$CompressionLevel = 'Optimal',
+        [string]$Algorithm = 'SHA256'
     )
     $destinationPath = Get-FullFileSystemPath -Path $Destination
     Assert-SafePath -Path $destinationPath -AllowMissing $true
@@ -175,13 +209,21 @@ function New-VerifiedBackup {
     if (Test-Path -LiteralPath $destinationPath) {
         throw "Backup destination already exists: $destinationPath"
     }
-    $pending = Join-Path $parent ([guid]::NewGuid().ToString() + ".pending")
+    $pending = Join-Path $parent ([guid]::NewGuid().ToString() + '.pending')
     try {
-        New-ZipArchive -Files $Files -Destination $pending -CompressionLevel $CompressionLevel
-        if (-not (Test-ZipArchive -Files $Files -ArchivePath $pending -Algorithm $Algorithm)) {
-            throw "ZIP backup verification failed."
+        New-ZipArchive `
+            -Files $Files `
+            -Destination $pending `
+            -CompressionLevel $CompressionLevel
+        if (-not (Test-ZipArchive `
+            -Files $Files `
+            -ArchivePath $pending `
+            -Algorithm $Algorithm)) {
+            throw 'ZIP backup verification failed.'
         }
-        Publish-File -Source $pending -Destination $destinationPath
+        Publish-File `
+            -Source $pending `
+            -Destination $destinationPath
     }
     finally {
         if (Test-Path -LiteralPath $pending -PathType Leaf) {
@@ -191,10 +233,14 @@ function New-VerifiedBackup {
 }
 
 
+# ==================================================
+# MODULE EXPORTS
+# ==================================================
+
 Export-ModuleMember -Function @(
-    "New-ZipArchive",
-    "Test-ZipArchive",
-    "Test-ZipEntries",
-    "Expand-ZipArchive",
-    "New-VerifiedBackup"
+    'New-ZipArchive'
+    'Test-ZipArchive'
+    'Test-ZipEntries'
+    'Expand-ZipArchive'
+    'New-VerifiedBackup'
 )
