@@ -139,78 +139,42 @@
             'ExecuteState' = 'SMARTSCREEN'
         }
         '3' = @{
-            'Name' = 'Enable real-time protection'
-            'Color' = 'Green'
-            'Confirm' = 'Enable real-time protection?'
-            'ExecuteState' = 'ENABLE_REALTIME'
-        }
-        '4' = @{
-            'Name' = 'Enable behaviour monitoring'
-            'Color' = 'Green'
-            'Confirm' = 'Enable behaviour monitoring?'
-            'ExecuteState' = 'ENABLE_BEHAVIOUR'
-        }
-        '5' = @{
             'Name' = 'Enable Windows SmartScreen'
             'Color' = 'Green'
             'Confirm' = 'Enable Windows SmartScreen?'
             'ExecuteState' = 'ENABLE_WINDOWS_SMARTSCREEN'
         }
-        '6' = @{
+        '4' = @{
             'Name' = 'Enable Edge SmartScreen'
             'Color' = 'Green'
             'Confirm' = 'Enable Edge SmartScreen?'
             'ExecuteState' = 'ENABLE_EDGE_SMARTSCREEN'
         }
-        '7' = @{
-            'Name' = 'Enable ALL basic protections'
-            'Color' = 'Green'
-            'Confirm' = 'Back up current settings and enable all basic protections?'
-            'ExecuteState' = 'ENABLE_ALL'
-        }
-        '8' = @{
-            'Name' = 'Disable real-time protection'
-            'Color' = 'Red'
-            'Confirm' = 'Disable real-time protection?'
-            'ExecuteState' = 'DISABLE_REALTIME'
-        }
-        '9' = @{
-            'Name' = 'Disable behaviour monitoring'
-            'Color' = 'Red'
-            'Confirm' = 'Disable behaviour monitoring?'
-            'ExecuteState' = 'DISABLE_BEHAVIOUR'
-        }
-        '10' = @{
+        '5' = @{
             'Name' = 'Disable Windows SmartScreen'
             'Color' = 'Red'
             'Confirm' = 'Disable Windows SmartScreen?'
             'ExecuteState' = 'DISABLE_WINDOWS_SMARTSCREEN'
         }
-        '11' = @{
+        '6' = @{
             'Name' = 'Disable Edge SmartScreen'
             'Color' = 'Red'
             'Confirm' = 'Disable Edge SmartScreen?'
             'ExecuteState' = 'DISABLE_EDGE_SMARTSCREEN'
         }
-        '12' = @{
-            'Name' = 'Disable ALL basic protections'
-            'Color' = 'Red'
-            'Confirm' = 'Back up current settings and disable all basic protections?'
-            'ExecuteState' = 'DISABLE_ALL'
-        }
-        '13' = @{
-            'Name' = 'Manage Windows Security protections'
+        '7' = @{
+            'Name' = 'Manage Windows Security protections (incl. Smart App Control)'
             'Color' = 'Yellow'
             'Confirm' = $null
             'ExecuteState' = 'SETTINGS'
         }
-        '14' = @{
+        '8' = @{
             'Name' = 'Back up security configuration'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'BACKUP'
         }
-        '15' = @{
+        '9' = @{
             'Name' = 'Open backup folder'
             'Color' = 'White'
             'Confirm' = $null
@@ -262,48 +226,6 @@
             'Args' = @{
                 'Object' = 'Policy values do not necessarily represent effective protection.'
                 'ForegroundColor' = 'Cyan'
-            }
-            'Output' = 'Host'
-        }
-
-        # --------------------------------------------------
-        # DEFENDER PROTECTION STEPS
-        # --------------------------------------------------
-
-        'ENABLE_REALTIME' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableRealtimeMonitoring'
-            }
-            'Output' = 'Host'
-        }
-        'ENABLE_BEHAVIOUR' = @{
-            'Command' = 'Enable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableBehaviorMonitoring'
-            }
-            'Output' = 'Host'
-        }
-
-        # --------------------------------------------------
-        # DISABLE DEFENDER PROTECTION STEPS
-        # --------------------------------------------------
-
-        'DISABLE_REALTIME' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableRealtimeMonitoring'
-            }
-            'Output' = 'Host'
-        }
-        'DISABLE_BEHAVIOUR' = @{
-            'Command' = 'Disable-SecuritySetting'
-            'Args' = @{
-                'Config' = '@config'
-                'Setting' = 'DisableBehaviorMonitoring'
             }
             'Output' = 'Host'
         }
@@ -408,36 +330,6 @@
         )
 
         # --------------------------------------------------
-        # DEFENDER PROTECTION PIPELINES
-        # --------------------------------------------------
-
-        'ENABLE_REALTIME' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_REALTIME'
-            'SHOW_DEFENDER'
-        )
-        'ENABLE_BEHAVIOUR' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_BEHAVIOUR'
-            'SHOW_DEFENDER'
-        )
-
-        # --------------------------------------------------
-        # DISABLE DEFENDER PROTECTION PIPELINES
-        # --------------------------------------------------
-
-        'DISABLE_REALTIME' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_REALTIME'
-            'SHOW_DEFENDER'
-        )
-        'DISABLE_BEHAVIOUR' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_BEHAVIOUR'
-            'SHOW_DEFENDER'
-        )
-
-        # --------------------------------------------------
         # SMARTSCREEN PROTECTION PIPELINES
         # --------------------------------------------------
 
@@ -465,33 +357,6 @@
             'BACKUP_CONFIGURATION'
             'DISABLE_EDGE_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
-        )
-
-        # --------------------------------------------------
-        # COMBINED PROTECTION PIPELINES
-        # --------------------------------------------------
-
-        'ENABLE_ALL' = @(
-            'BACKUP_CONFIGURATION'
-            'ENABLE_REALTIME'
-            'ENABLE_BEHAVIOUR'
-            'ENABLE_WINDOWS_SMARTSCREEN'
-            'ENABLE_EDGE_SMARTSCREEN'
-            'SHOW_DEFENDER'
-            'SHOW_SMARTSCREEN'
-            'SHOW_POLICY_VALUES'
-            'SHOW_POLICY_WARNING'
-        )
-        'DISABLE_ALL' = @(
-            'BACKUP_CONFIGURATION'
-            'DISABLE_REALTIME'
-            'DISABLE_BEHAVIOUR'
-            'DISABLE_WINDOWS_SMARTSCREEN'
-            'DISABLE_EDGE_SMARTSCREEN'
-            'SHOW_DEFENDER'
-            'SHOW_SMARTSCREEN'
-            'SHOW_POLICY_VALUES'
-            'SHOW_POLICY_WARNING'
         )
 
         # --------------------------------------------------

@@ -80,27 +80,6 @@ function Enable-SecuritySetting {
         [Parameter(Mandatory)]
         [string]$Setting
     )
-    if ($Config.DefenderSettings.ContainsKey($Setting)) {
-        $settings = @{
-            $Setting = $Config.DefenderSettings[$Setting]
-        }
-        Set-MpPreference @settings -ErrorAction Stop
-        $preferences = Get-MpPreference -ErrorAction Stop
-        if ($null -eq $preferences.PSObject.Properties[$Setting] -or
-            $null -eq $preferences.$Setting -or
-            $preferences.$Setting -ne $settings[$Setting]) {
-            throw "Defender preference could not be verified: $Setting"
-        }
-        if ($Setting -eq 'DisableRealtimeMonitoring') {
-            $status = Get-MpComputerStatus -ErrorAction Stop
-            if (-not $status.AntivirusEnabled -or
-                -not $status.RealTimeProtectionEnabled) {
-                throw 'Active antivirus or real-time protection could not be confirmed.'
-            }
-        }
-        Write-Host "Defender preference configured: $Setting" -ForegroundColor Green
-        return
-    }
     foreach ($path in $Config.RegistryProperties.Keys) {
         if ($Config.RegistryProperties[$path] -notcontains $Setting) {
             continue
@@ -132,26 +111,6 @@ function Disable-SecuritySetting {
         [Parameter(Mandatory)]
         [string]$Setting
     )
-    if ($Config.DisableDefenderSettings.ContainsKey($Setting)) {
-        $settings = @{
-            $Setting = $Config.DisableDefenderSettings[$Setting]
-        }
-        Set-MpPreference @settings -ErrorAction Stop
-        $preferences = Get-MpPreference -ErrorAction Stop
-        if ($null -eq $preferences.PSObject.Properties[$Setting] -or
-            $null -eq $preferences.$Setting -or
-            $preferences.$Setting -ne $settings[$Setting]) {
-            throw "Defender preference could not be verified: $Setting"
-        }
-        if ($Setting -eq 'DisableRealtimeMonitoring') {
-            $status = Get-MpComputerStatus -ErrorAction Stop
-            if ($status.RealTimeProtectionEnabled) {
-                throw 'Real-time protection could not be confirmed as disabled.'
-            }
-        }
-        Write-Host "Defender preference configured: $Setting" -ForegroundColor Yellow
-        return
-    }
     foreach ($path in $Config.RegistryProperties.Keys) {
         if ($Config.RegistryProperties[$path] -notcontains $Setting) {
             continue
