@@ -5,6 +5,7 @@
 
     'TOOL_TYPE' = 'WINDOWS SECURITY CONFIGURATION'
     'DESCRIPTION' = 'Manage SmartScreen, view Defender status and access Windows Security settings.'
+    'CONFIG_PATH' = 'config/SecurityConfig.json'
     'CONFIG_DOC' = 'doc/SecurityDoc.json'
     'REQUIRES_ADMIN' = $true
     'MODULE' = 'modules/SecurityUtils.psm1'
