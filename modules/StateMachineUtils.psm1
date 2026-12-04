@@ -26,7 +26,6 @@ function Read-ToolConfig {
     param(
         [string]$Root,
         [hashtable]$Definition,
-        [string]$DesktopPath,
         [string]$ComputerName
     )
     $data = Read-JsonFile -Path (Join-Path $Root $Definition.CONFIG_PATH)
@@ -53,6 +52,23 @@ function Read-ToolConfig {
         $rule = $schema[$key]
         $value = $property.Value
         switch ($rule.Type) {
+            'DirectoryPath' {
+                if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value)) {
+                    throw "general.$key must be a non-empty directory path."
+                }
+                $value = [Environment]::ExpandEnvironmentVariables($value)
+                if ($value -match '%[^%]+%') {
+                    throw "Unresolved environment variable: general.$key"
+                }
+                if ($value -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)') {
+                    throw "general.$key must be an absolute filesystem path."
+                }
+                $value = Get-FullFileSystemPath -Path $value
+                Assert-SafePath -Path $value -AllowMissing $true
+                if (Test-Path -LiteralPath $value -ErrorAction Stop) {
+                    Assert-Directory -Path $value
+                }
+            }
             'FolderName' {
                 if ($value -isnot [string]) {
                     throw "general.$key must be a string."
@@ -71,7 +87,11 @@ function Read-ToolConfig {
         $config[$rule.Target] = $value
     }
     $config.ComputerName = $ComputerName
-    $config.BackupPath = Join-Path $DesktopPath $config.BackupFolder
+    $config.BackupPath = Join-Path $config.BackupLocation $config.BackupFolder
+    Assert-SafePath -Path $config.BackupPath -AllowMissing $true
+    if (Test-Path -LiteralPath $config.BackupPath -ErrorAction Stop) {
+        Assert-Directory -Path $config.BackupPath
+    }
     return $config
 }
 

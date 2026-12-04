@@ -14,7 +14,6 @@ $LOADER_PATH      = $PSCommandPath
 $POWERSHELL_PATH  = Join-Path $PSHOME 'powershell.exe'
 $ADMIN_ROLE       = [Security.Principal.WindowsBuiltInRole]::Administrator
 $COMPUTER_NAME    = $env:COMPUTERNAME
-$DESKTOP_PATH     = [Environment]::GetFolderPath('Desktop')
 $MENU_TITLE       = 'WINDOWS TOOLS LOADER'
 $MENU_WIDTH       = 60
 $SELECTION_PROMPT = 'Select an option'
@@ -46,7 +45,6 @@ function Open-Tool {
     param(
         [string]$Root,
         [hashtable]$Definition,
-        [string]$DesktopPath,
         [string]$ComputerName,
         [bool]$IsAdministrator,
         [string]$SelectionPrompt,
@@ -60,7 +58,6 @@ function Open-Tool {
     $config = Read-ToolConfig `
         -Root $Root `
         -Definition $Definition `
-        -DesktopPath $DesktopPath `
         -ComputerName $ComputerName
     Import-Module `
         -Name (Join-Path $Root $Definition.MODULE) `
@@ -123,7 +120,6 @@ function Main {
         }
         $parameters = @{
             Root            = $ROOT
-            DesktopPath     = $DESKTOP_PATH
             ComputerName    = $COMPUTER_NAME
             IsAdministrator = $admin
             SelectionPrompt = $SELECTION_PROMPT

@@ -57,8 +57,12 @@ The full printer reset removes installed printer queues and attempts to remove u
 
 - View Microsoft Defender status.
 - View SmartScreen status.
-- Enable individual security protections.
-- Enable all configured security protections.
+- Enable Windows SmartScreen.
+- Enable Edge SmartScreen.
+- Enable all configured SmartScreen protections.
+- Disable Windows SmartScreen.
+- Disable Edge SmartScreen.
+- Disable all configured SmartScreen protections.
 - Manage protection through Windows Security settings.
 - Back up security configuration.
 - Open the backup folder.
@@ -112,20 +116,18 @@ WinPowershellTools/
 │   ├── PrintersDoc.json
 │   ├── SecurityDoc.json
 │   └── WindowsUpdatesDoc.json
-├── modules/
-│   ├── SystemUtils.psm1
-│   ├── DisplayUtils.psm1
-│   ├── FileUtils.psm1
-│   ├── JsonUtils.psm1
-│   ├── ZipUtils.psm1
-│   ├── ServiceUtils.psm1
-│   ├── RegistryUtils.psm1
-│   ├── StateMachineUtils.psm1
-│   ├── PrintersUtils.psm1
-│   ├── SecurityUtils.psm1
-│   └── WindowsUpdatesUtils.psm1
-└── tests/
-    └── Test-Pipeline.ps1
+└── modules/
+    ├── SystemUtils.psm1
+    ├── DisplayUtils.psm1
+    ├── FileUtils.psm1
+    ├── JsonUtils.psm1
+    ├── ZipUtils.psm1
+    ├── ServiceUtils.psm1
+    ├── RegistryUtils.psm1
+    ├── StateMachineUtils.psm1
+    ├── PrintersUtils.psm1
+    ├── SecurityUtils.psm1
+    └── WindowsUpdatesUtils.psm1
 ```
 
 ## Architecture
@@ -141,7 +143,8 @@ WinPowershellTools/
 - Configuration validation.
 - Tool selection and execution.
 
-The loader contains no tool-specific execution logic.
+The loader contains no tool-specific execution logic or
+hardcoded backup locations.
 
 ### Tool Constants
 
@@ -178,14 +181,41 @@ Example:
 ```json
 {
     "general": {
+        "backup_location": "%USERPROFILE%\\Desktop",
         "backup_folder": "PrinterBackups",
         "menu_width": 60
     }
 }
 ```
 
+Common configuration fields:
+
+| Field | Description |
+|---|---|
+| backup_location | Absolute filesystem directory path |
+| backup_folder | Backup folder name within the configured location |
+| menu_width | Console menu width, integer 40 to 160 |
+
+Windows Updates also provides:
+
+| Field | Description |
+|---|---|
+| service_timeout | Service operation timeout in seconds, integer 1 to 300 |
+
 Configuration values are validated and combined with the
 fixed configuration constants before tool execution.
+
+Supported validation types:
+
+- DirectoryPath
+- FolderName
+- Integer
+
+Directory paths support Windows environment variables,
+local drives and accessible network shares.
+
+Relative directory paths and unresolved environment
+variables are rejected.
 
 ### Configuration Documentation
 
@@ -204,7 +234,7 @@ standard `H` menu option.
 
 ### Pipeline Steps
 
-Each execution step is defined once in PIPELINE_STEPS.
+Each reusable execution step is defined in PIPELINE_STEPS.
 
 ```powershell
 'PIPELINE_STEPS' = @{
@@ -327,8 +357,8 @@ No changes to ToolLoader.ps1 are required.
 - Native PowerShell commands wherever practical.
 - Explicit module exports.
 - Terminating errors for administrative operations.
-- No credentials or machine-specific information in
-  repository configuration.
+- No credentials or private machine-specific information
+  in public repository configuration.
 
 Standard section comments:
 
@@ -348,18 +378,78 @@ Standard subsection comments:
 
 ## Backups
 
-Backups are stored beneath the current elevated user's
-Desktop.
+Backup locations are configured independently for each
+tool through its JSON configuration file.
 
-Default backup directories:
+The backup path is constructed by combining:
 
 ```text
-PrinterBackups/
-SecurityBackups/
-WindowsUpdateBackups/
+backup_location + backup_folder
 ```
 
-Existing backups are retained.
+Default configuration:
+
+| Tool | Backup location | Backup folder |
+|---|---|---|
+| Printers | %USERPROFILE%\Desktop | PrinterBackups |
+| Security | %USERPROFILE%\Desktop | SecurityBackups |
+| Windows Updates | %USERPROFILE%\Desktop | WindowsUpdateBackups |
+
+The Desktop is the default configuration value, not a
+hardcoded application requirement.
+
+The configured location may be changed to another local
+directory, drive or accessible network share.
+
+Example using an alternative drive:
+
+```json
+{
+    "general": {
+        "backup_location": "D:\\Backups",
+        "backup_folder": "PrinterBackups",
+        "menu_width": 60
+    }
+}
+```
+
+Resulting backup directory:
+
+```text
+D:\Backups\PrinterBackups
+```
+
+Example using a network share:
+
+```json
+{
+    "general": {
+        "backup_location": "\\\\Server\\Share\\Backups",
+        "backup_folder": "PrinterBackups",
+        "menu_width": 60
+    }
+}
+```
+
+Resulting backup directory:
+
+```text
+\\Server\Share\Backups\PrinterBackups
+```
+
+Backup directories are created automatically when a tool
+is opened, provided the location is accessible and the
+required filesystem permissions are available.
+
+Environment variables are expanded within the account
+running the toolkit.
+
+Redirected Desktop folders, including OneDrive-managed
+Desktop folders, may require an explicitly configured
+directory path.
+
+Existing backups are retained. Changing the configured
+location does not move existing backup files.
 
 Printer backups include:
 
@@ -372,7 +462,7 @@ and SmartScreen registry settings.
 Windows Update backups contain registry and service
 configuration snapshots.
 
-Only restore trusted local backups.
+Only restore trusted backups.
 
 Backup files may contain computer-specific information,
 printer details or print job contents. Do not commit
@@ -386,17 +476,12 @@ Validate tool definitions and configuration:
 .\ToolLoader.ps1 -ValidateOnly
 ```
 
-Run pipeline tests:
-
-```powershell
-.\tests\Test-Pipeline.ps1
-```
-
 Definition validation checks:
 
 - Tool discovery.
 - Configuration loading.
 - Configuration validation.
+- Backup path validation.
 - Required command availability.
 - Pipeline step references.
 - Pipeline state references.
@@ -404,7 +489,12 @@ Definition validation checks:
 - Supported output modes.
 - Configuration documentation readability.
 
-Validation does not execute administrative pipelines.
+Validation does not execute administrative pipelines or
+create backup directories.
+
+Validation does not guarantee that every command
+argument is valid or that administrative operations
+will complete successfully.
 
 Test administrative operations on a disposable Windows
 virtual machine before using them on production computers.
@@ -431,6 +521,13 @@ virtual machine before using them on production computers.
   the Windows Update service.
 - Restoring Windows Update backups may reinstate previous
   update restrictions.
+- Backup locations must be accessible to the elevated
+  Windows user.
+- Mapped network drives may not be available within an
+  elevated PowerShell session.
+- Filesystem reparse points are rejected by path validation.
+- Administrator elevation remains subject to the machine's
+  PowerShell execution policy.
 
 Install Windows security updates regularly.
 
@@ -442,5 +539,5 @@ local tool definitions.
 Do not execute untrusted modules or definitions.
 
 Do not include credentials, API keys, private network
-information, generated backups or machine-specific
+information, generated backups or private machine-specific
 configuration in the public repository.

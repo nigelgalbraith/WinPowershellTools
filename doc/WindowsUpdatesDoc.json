@@ -1,17 +1,20 @@
 {
     "FIXED_FIELDS": [
         "general",
+        "general.backup_location",
         "general.backup_folder",
         "general.menu_width",
         "general.service_timeout"
     ],
     "EDITABLE_FIELDS": [
+        "general.backup_location.<VALUES>",
         "general.backup_folder.<VALUES>",
         "general.menu_width.<VALUES>",
         "general.service_timeout.<VALUES>"
     ],
     "EXAMPLE": {
         "general": {
+            "backup_location": "%USERPROFILE%\\Desktop",
             "backup_folder": "WindowsUpdateBackups",
             "menu_width": 60,
             "service_timeout": 30
@@ -19,7 +22,8 @@
     },
     "DESCRIPTION": {
         "general": "Required application settings for this tool.",
-        "general.backup_folder": "Single folder name beneath the current Windows user Desktop. Stores Windows Update registry and service configuration backups. Existing backups are retained.",
+        "general.backup_location": "Absolute filesystem directory path in which the backup folder is created. Supports environment variables, local drives and accessible network shares.",
+        "general.backup_folder": "Single folder name beneath the configured backup location. Stores Windows Update registry and service configuration backups. Existing backups are retained.",
         "general.menu_width": "Console menu width, integer 40 to 160.",
         "general.service_timeout": "Service operation timeout in seconds, integer 1 to 300."
     }
