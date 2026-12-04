@@ -286,14 +286,10 @@ function Invoke-ToolPipeline {
 # MENU EXECUTION
 # ==================================================
 
-function Invoke-ToolMenu {
+function Get-ToolMenu {
     param(
-        [string]$Root,
         [hashtable]$Definition,
-        [hashtable]$Config,
-        [string]$SelectionPrompt,
-        [string]$ReturnPrompt,
-        [int]$ErrorDelay
+        [string]$CurrentGroup
     )
     $actionKeys = @($Definition.ACTIONS.Keys | Where-Object { $_ -ne '0' } | Sort-Object { [int]$_ })
     $groups = [ordered]@{}
@@ -316,114 +312,80 @@ function Invoke-ToolMenu {
             $groups[$group] += $key
         }
     }
-    $currentGroup = $null
-    while ($true) {
-        $options = [ordered]@{}
-        $colors = @{}
-        $actionMap = @{}
-        $groupMap = @{}
-        $title = $Definition.TOOL_TYPE
-        $number = 1
-        if ($hasGroups -and $null -eq $currentGroup) {
-            foreach ($group in $groups.Keys) {
-                $option = [string]$number
-                $options[$option] = $group
-                $colors[$option] = 'White'
-                $groupMap[$option] = $group
-                $number++
-            }
+    $options = [ordered]@{}
+    $colors = @{}
+    $actionMap = @{}
+    $groupMap = @{}
+    $title = $Definition.TOOL_TYPE
+    $number = 1
+    if ($hasGroups -and [string]::IsNullOrEmpty($CurrentGroup)) {
+        foreach ($group in $groups.Keys) {
+            $option = [string]$number
+            $options[$option] = $group
+            $colors[$option] = 'White'
+            $groupMap[$option] = $group
+            $number++
         }
-        elseif ($hasGroups) {
-            $title = $currentGroup
-            foreach ($key in $groups[$currentGroup]) {
-                $option = [string]$number
-                $options[$option] = $Definition.ACTIONS[$key].Name
-                $colors[$option] = $Definition.ACTIONS[$key].Color
-                $actionMap[$option] = $key
-                $number++
-            }
-        }
-        else {
-            foreach ($key in $actionKeys) {
-                $options[$key] = $Definition.ACTIONS[$key].Name
-                $colors[$key] = $Definition.ACTIONS[$key].Color
-                $actionMap[$key] = $key
-            }
-        }
-        if ($null -eq $currentGroup) {
-            $options['H'] = 'View configuration help'
-            $colors['H'] = 'Cyan'
-            $options['0'] = $Definition.ACTIONS['0'].Name
-        }
-        else {
-            $options['0'] = 'Return to group selection'
-        }
-        $colors['0'] = $Definition.ACTIONS['0'].Color
-        $status = [ordered]@{}
-        try {
-            $statusCommand = $Definition.STATUS_FN_CONFIG.Command
-            $arguments = Resolve-ToolArguments `
-                -Arguments $Definition.STATUS_FN_CONFIG.Args `
-                -Config $Config
-            $status = & $statusCommand @arguments
-            if ($status -isnot [System.Collections.IDictionary]) {
-                throw 'Status command must return a dictionary.'
-            }
-        }
-        catch {
-            $status = [ordered]@{
-                'Status error' = $_.Exception.Message
-                'Backup folder' = $Config.BackupPath
-            }
-        }
-        Show-Menu `
-            -Title $title `
-            -Width $Config.MenuWidth `
-            -Options $options `
-            -Colors $colors `
-            -Status $status
-        $choice = ([string](Read-Host $SelectionPrompt)).Trim()
-        if ($choice -eq '0') {
-            if ($null -ne $currentGroup) {
-                $currentGroup = $null
-                continue
-            }
-            return
-        }
-        if ($groupMap.ContainsKey($choice)) {
-            $currentGroup = $groupMap[$choice]
-            continue
-        }
-        try {
-            if ($choice -eq 'H' -and $null -eq $currentGroup) {
-                Show-ToolConfigDoc `
-                    -Root $Root `
-                    -Definition $Definition
-            }
-            elseif ($actionMap.ContainsKey($choice)) {
-                $action = $Definition.ACTIONS[$actionMap[$choice]]
-                if ($action.Confirm -and -not (Confirm-Operation -Message $action.Confirm -Prompt $Config.ConfirmPrompt -Response $Config.ConfirmResponse)) {
-                    continue
-                }
-                $steps = @(Resolve-PipelineSteps `
-                    -Definition $Definition `
-                    -State $action.ExecuteState)
-                Invoke-ToolPipeline `
-                    -Steps $steps `
-                    -Config $Config
-            }
-            else {
-                Write-Host 'Invalid selection.' -ForegroundColor Yellow
-                Start-Sleep -Seconds $ErrorDelay
-                continue
-            }
-        }
-        catch {
-            Write-Host "`nOPERATION FAILED" -ForegroundColor Red
-            Write-Host $_.Exception.Message -ForegroundColor Red
-        }
-        [void](Read-Host $ReturnPrompt)
     }
+    elseif ($hasGroups) {
+        $title = $CurrentGroup
+        foreach ($key in $groups[$CurrentGroup]) {
+            $option = [string]$number
+            $options[$option] = $Definition.ACTIONS[$key].Name
+            $colors[$option] = $Definition.ACTIONS[$key].Color
+            $actionMap[$option] = $key
+            $number++
+        }
+    }
+    else {
+        foreach ($key in $actionKeys) {
+            $options[$key] = $Definition.ACTIONS[$key].Name
+            $colors[$key] = $Definition.ACTIONS[$key].Color
+            $actionMap[$key] = $key
+        }
+    }
+    if ([string]::IsNullOrEmpty($CurrentGroup)) {
+        $options['H'] = 'View configuration help'
+        $colors['H'] = 'Cyan'
+        $options['0'] = $Definition.ACTIONS['0'].Name
+    }
+    else {
+        $options['0'] = 'Return to group selection'
+    }
+    $colors['0'] = $Definition.ACTIONS['0'].Color
+    return @{
+        Title     = $title
+        Options   = $options
+        Colors    = $colors
+        ActionMap = $actionMap
+        GroupMap  = $groupMap
+    }
+}
+
+
+function Get-ToolStatus {
+    param(
+        [hashtable]$Definition,
+        [hashtable]$Config
+    )
+    $status = [ordered]@{}
+    try {
+        $statusCommand = $Definition.STATUS_FN_CONFIG.Command
+        $arguments = Resolve-ToolArguments `
+            -Arguments $Definition.STATUS_FN_CONFIG.Args `
+            -Config $Config
+        $status = & $statusCommand @arguments
+        if ($status -isnot [System.Collections.IDictionary]) {
+            throw 'Status command must return a dictionary.'
+        }
+    }
+    catch {
+        $status = [ordered]@{
+            'Status error' = $_.Exception.Message
+            'Backup folder' = $Config.BackupPath
+        }
+    }
+    return $status
 }
 
 
@@ -439,5 +401,6 @@ Export-ModuleMember -Function @(
     'Resolve-PipelineSteps'
     'Test-ToolDefinition'
     'Invoke-ToolPipeline'
-    'Invoke-ToolMenu'
+    'Get-ToolMenu'
+    'Get-ToolStatus'
 )

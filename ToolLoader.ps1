@@ -38,49 +38,269 @@ $SHARED_MODULES = @(
 
 
 # ==================================================
-# LOADER FUNCTIONS
+# STATE MACHINE
 # ==================================================
 
-function Open-Tool {
-    param(
-        [string]$Root,
-        [hashtable]$Definition,
-        [string]$ComputerName,
-        [bool]$IsAdministrator,
-        [string]$SelectionPrompt,
-        [string]$ReturnPrompt,
-        [int]$ErrorDelay,
-        [bool]$Validate
-    )
-    if (-not $Validate -and $Definition.REQUIRES_ADMIN -and -not $IsAdministrator) {
+enum State {
+    INITIAL
+    DISCOVER_TOOLS
+    CHECK_PRIVILEGES
+    ELEVATE
+    TOOL_SELECTION
+    CONFIG_LOADING
+    CONFIG_VALIDATION
+    BUILD_ACTIONS
+    STATUS
+    MENU_SELECTION
+    CONFIG_HELP
+    CONFIRM
+    EXECUTE
+    RETURN_PROMPT
+    TOOL_ERROR
+    FINALIZE
+}
+
+
+# ==================================================
+# STATE HANDLERS
+# ==================================================
+
+function Initialize-Loader {
+    param([hashtable]$Context)
+    foreach ($module in $SHARED_MODULES) {
+        Import-Module `
+            -Name (Join-Path $ROOT $module) `
+            -Global `
+            -DisableNameChecking `
+            -ErrorAction Stop
+    }
+    $Context.State = [State]::DISCOVER_TOOLS
+}
+
+
+function Find-LoaderTools {
+    param([hashtable]$Context)
+    $Context.Tools = @(Get-ToolDefinitions -Root $ROOT)
+    if ($Context.Tools.Count -eq 0) {
+        throw 'No tool definitions found.'
+    }
+    $Context.State = [State]::CHECK_PRIVILEGES
+}
+
+
+function Test-LoaderPrivileges {
+    param([hashtable]$Context)
+    $Context.IsAdministrator = Test-Administrator -Role $ADMIN_ROLE
+    $requiresAdmin = @($Context.Tools | Where-Object {
+        $_.Definition.REQUIRES_ADMIN
+    }).Count -gt 0
+    if (-not $Context.Validate -and -not $Context.IsAdministrator -and $requiresAdmin) {
+        $Context.State = [State]::ELEVATE
+        return
+    }
+    $Context.State = [State]::TOOL_SELECTION
+}
+
+
+function Restart-LoaderElevated {
+    param([hashtable]$Context)
+    Start-Process `
+        -FilePath $POWERSHELL_PATH `
+        -ArgumentList ('-NoLogo -NoProfile -File "{0}"' -f $LOADER_PATH) `
+        -WorkingDirectory $ROOT `
+        -Verb RunAs `
+        -ErrorAction Stop
+    $Context.State = [State]::FINALIZE
+}
+
+
+function Select-LoaderTool {
+    param([hashtable]$Context)
+    $Context.Definition = $null
+    $Context.Config = $null
+    $Context.CurrentGroup = $null
+    $Context.Action = $null
+    if ($Context.Validate) {
+        if ($Context.ToolIndex -ge $Context.Tools.Count) {
+            $Context.State = [State]::FINALIZE
+            return
+        }
+        $Context.Definition = $Context.Tools[$Context.ToolIndex].Definition
+        $Context.ToolIndex++
+        $Context.State = [State]::CONFIG_LOADING
+        return
+    }
+    $options = [ordered]@{}
+    $descriptions = @{}
+    $colors = @{}
+    for ($i = 0; $i -lt $Context.Tools.Count; $i++) {
+        $key = [string]($i + 1)
+        $options[$key] = $Context.Tools[$i].Definition.TOOL_TYPE
+        $descriptions[$key] = $Context.Tools[$i].Definition.DESCRIPTION
+        $colors[$key] = $TOOL_COLOR
+    }
+    $options[$EXIT_OPTION] = $EXIT_LABEL
+    $colors[$EXIT_OPTION] = $EXIT_COLOR
+    Show-Menu `
+        -Title $MENU_TITLE `
+        -Width $MENU_WIDTH `
+        -Options $options `
+        -Colors $colors `
+        -Descriptions $descriptions
+    $choice = ([string](Read-Host $SELECTION_PROMPT)).Trim()
+    if ($choice -eq $EXIT_OPTION) {
+        $Context.State = [State]::FINALIZE
+        return
+    }
+    if (-not $options.Contains($choice)) {
+        Write-Host 'Invalid selection.' -ForegroundColor Yellow
+        Start-Sleep -Seconds $ERROR_DELAY
+        return
+    }
+    $Context.Definition = $Context.Tools[([int]$choice - 1)].Definition
+    $Context.State = [State]::CONFIG_LOADING
+}
+
+
+function Import-ToolConfiguration {
+    param([hashtable]$Context)
+    $definition = $Context.Definition
+    if (-not $Context.Validate -and $definition.REQUIRES_ADMIN -and -not $Context.IsAdministrator) {
         throw 'Administrator privileges are required.'
     }
-    $config = Read-ToolConfig `
-        -Root $Root `
-        -Definition $Definition `
-        -ComputerName $ComputerName
+    $Context.Config = Read-ToolConfig `
+        -Root $ROOT `
+        -Definition $definition `
+        -ComputerName $COMPUTER_NAME
     Import-Module `
-        -Name (Join-Path $Root $Definition.MODULE) `
+        -Name (Join-Path $ROOT $definition.MODULE) `
         -Global `
         -DisableNameChecking `
         -ErrorAction Stop
+    $Context.State = [State]::CONFIG_VALIDATION
+}
+
+
+function Test-LoaderConfiguration {
+    param([hashtable]$Context)
     Test-ToolDefinition `
-        -Definition $Definition `
-        -Config $config
+        -Definition $Context.Definition `
+        -Config $Context.Config
     $null = Read-JsonFile `
-        -Path (Join-Path $Root $Definition.CONFIG_DOC)
-    if ($Validate) {
-        Write-Host "$($Definition.TOOL_TYPE): definitions and configuration validated." -ForegroundColor Green
+        -Path (Join-Path $ROOT $Context.Definition.CONFIG_DOC)
+    if ($Context.Validate) {
+        Write-Host "$($Context.Definition.TOOL_TYPE): definitions and configuration validated." -ForegroundColor Green
+        $Context.State = [State]::TOOL_SELECTION
         return
     }
-    Initialize-Directory -Path $config.BackupPath
-    Invoke-ToolMenu `
-        -Root $Root `
-        -Definition $Definition `
-        -Config $config `
-        -SelectionPrompt $SelectionPrompt `
-        -ReturnPrompt $ReturnPrompt `
-        -ErrorDelay $ErrorDelay
+    Initialize-Directory -Path $Context.Config.BackupPath
+    $Context.State = [State]::BUILD_ACTIONS
+}
+
+
+function Build-LoaderActions {
+    param([hashtable]$Context)
+    $Context.Menu = Get-ToolMenu `
+        -Definition $Context.Definition `
+        -CurrentGroup $Context.CurrentGroup
+    $Context.State = [State]::STATUS
+}
+
+
+function Get-LoaderStatus {
+    param([hashtable]$Context)
+    $Context.Status = Get-ToolStatus `
+        -Definition $Context.Definition `
+        -Config $Context.Config
+    $Context.State = [State]::MENU_SELECTION
+}
+
+
+function Select-ToolAction {
+    param([hashtable]$Context)
+    $menu = $Context.Menu
+    Show-Menu `
+        -Title $menu.Title `
+        -Width $Context.Config.MenuWidth `
+        -Options $menu.Options `
+        -Colors $menu.Colors `
+        -Status $Context.Status
+    $choice = ([string](Read-Host $SELECTION_PROMPT)).Trim()
+    if ($choice -eq '0') {
+        if (-not [string]::IsNullOrEmpty($Context.CurrentGroup)) {
+            $Context.CurrentGroup = $null
+            $Context.State = [State]::BUILD_ACTIONS
+        }
+        else {
+            $Context.State = [State]::TOOL_SELECTION
+        }
+        return
+    }
+    if ($menu.GroupMap.ContainsKey($choice)) {
+        $Context.CurrentGroup = $menu.GroupMap[$choice]
+        $Context.State = [State]::BUILD_ACTIONS
+        return
+    }
+    if ($choice -eq 'H' -and [string]::IsNullOrEmpty($Context.CurrentGroup)) {
+        $Context.State = [State]::CONFIG_HELP
+        return
+    }
+    if ($menu.ActionMap.ContainsKey($choice)) {
+        $Context.Action = $Context.Definition.ACTIONS[$menu.ActionMap[$choice]]
+        $Context.State = [State]::CONFIRM
+        return
+    }
+    Write-Host 'Invalid selection.' -ForegroundColor Yellow
+    Start-Sleep -Seconds $ERROR_DELAY
+    $Context.State = [State]::BUILD_ACTIONS
+}
+
+
+function Show-LoaderConfigHelp {
+    param([hashtable]$Context)
+    Show-ToolConfigDoc `
+        -Root $ROOT `
+        -Definition $Context.Definition
+    $Context.State = [State]::RETURN_PROMPT
+}
+
+
+function Confirm-ToolAction {
+    param([hashtable]$Context)
+    $action = $Context.Action
+    $config = $Context.Config
+    if ($action.Confirm -and -not (Confirm-Operation -Message $action.Confirm -Prompt $config.ConfirmPrompt -Response $config.ConfirmResponse)) {
+        $Context.State = [State]::BUILD_ACTIONS
+        return
+    }
+    $Context.State = [State]::EXECUTE
+}
+
+
+function Invoke-LoaderAction {
+    param([hashtable]$Context)
+    $steps = @(Resolve-PipelineSteps `
+        -Definition $Context.Definition `
+        -State $Context.Action.ExecuteState)
+    Invoke-ToolPipeline `
+        -Steps $steps `
+        -Config $Context.Config
+    $Context.State = [State]::RETURN_PROMPT
+}
+
+
+function Wait-LoaderReturn {
+    param([hashtable]$Context)
+    [void](Read-Host $RETURN_PROMPT)
+    $Context.State = [State]::BUILD_ACTIONS
+}
+
+
+function Show-LoaderToolError {
+    param([hashtable]$Context)
+    Write-Host "`nTOOL FAILED: $($Context.ErrorMessage)" -ForegroundColor Red
+    [void](Read-Host $RETURN_PROMPT)
+    $Context.State = [State]::TOOL_SELECTION
 }
 
 
@@ -93,90 +313,68 @@ function Main {
         [bool]$Validate
     )
     $ErrorActionPreference = 'Stop'
-    try {
-        foreach ($module in $SHARED_MODULES) {
-            Import-Module `
-                -Name (Join-Path $ROOT $module) `
-                -Global `
-                -DisableNameChecking `
-                -ErrorAction Stop
-        }
-        $tools = @(Get-ToolDefinitions -Root $ROOT)
-        if ($tools.Count -eq 0) {
-            throw 'No tool definitions found.'
-        }
-        $admin = Test-Administrator -Role $ADMIN_ROLE
-        $requiresAdmin = @($tools | Where-Object {
-            $_.Definition.REQUIRES_ADMIN
-        }).Count -gt 0
-        if (-not $Validate -and -not $admin -and $requiresAdmin) {
-            Start-Process `
-                -FilePath $POWERSHELL_PATH `
-                -ArgumentList ('-NoLogo -NoProfile -File "{0}"' -f $LOADER_PATH) `
-                -WorkingDirectory $ROOT `
-                -Verb RunAs `
-                -ErrorAction Stop
-            return
-        }
-        $parameters = @{
-            Root            = $ROOT
-            ComputerName    = $COMPUTER_NAME
-            IsAdministrator = $admin
-            SelectionPrompt = $SELECTION_PROMPT
-            ReturnPrompt    = $RETURN_PROMPT
-            ErrorDelay      = $ERROR_DELAY
-            Validate        = $Validate
-        }
-        if ($Validate) {
-            foreach ($tool in $tools) {
-                Open-Tool @parameters -Definition $tool.Definition
+    $context = @{
+        State           = [State]::INITIAL
+        Validate        = $Validate
+        Tools           = @()
+        ToolIndex       = 0
+        IsAdministrator = $false
+        Definition      = $null
+        Config          = $null
+        CurrentGroup    = $null
+        Menu            = $null
+        Status          = $null
+        Action          = $null
+        ErrorMessage    = $null
+        ExitCode        = 0
+    }
+    $handlers = @{
+        ([State]::INITIAL)           = 'Initialize-Loader'
+        ([State]::DISCOVER_TOOLS)    = 'Find-LoaderTools'
+        ([State]::CHECK_PRIVILEGES)  = 'Test-LoaderPrivileges'
+        ([State]::ELEVATE)           = 'Restart-LoaderElevated'
+        ([State]::TOOL_SELECTION)    = 'Select-LoaderTool'
+        ([State]::CONFIG_LOADING)    = 'Import-ToolConfiguration'
+        ([State]::CONFIG_VALIDATION) = 'Test-LoaderConfiguration'
+        ([State]::BUILD_ACTIONS)     = 'Build-LoaderActions'
+        ([State]::STATUS)            = 'Get-LoaderStatus'
+        ([State]::MENU_SELECTION)    = 'Select-ToolAction'
+        ([State]::CONFIG_HELP)       = 'Show-LoaderConfigHelp'
+        ([State]::CONFIRM)           = 'Confirm-ToolAction'
+        ([State]::EXECUTE)           = 'Invoke-LoaderAction'
+        ([State]::RETURN_PROMPT)     = 'Wait-LoaderReturn'
+        ([State]::TOOL_ERROR)        = 'Show-LoaderToolError'
+    }
+    while ($context.State -ne [State]::FINALIZE) {
+        try {
+            $handler = $handlers[$context.State]
+            if (-not $handler) {
+                throw "Unknown state: $($context.State)"
             }
-            return
+            & $handler -Context $context
         }
-        $options = [ordered]@{}
-        $descriptions = @{}
-        $colors = @{}
-        for ($i = 0; $i -lt $tools.Count; $i++) {
-            $key = [string]($i + 1)
-            $options[$key] = $tools[$i].Definition.TOOL_TYPE
-            $descriptions[$key] = $tools[$i].Definition.DESCRIPTION
-            $colors[$key] = $TOOL_COLOR
-        }
-        $options[$EXIT_OPTION] = $EXIT_LABEL
-        $colors[$EXIT_OPTION] = $EXIT_COLOR
-        while ($true) {
-            Show-Menu `
-                -Title $MENU_TITLE `
-                -Width $MENU_WIDTH `
-                -Options $options `
-                -Colors $colors `
-                -Descriptions $descriptions
-            $choice = ([string](Read-Host $SELECTION_PROMPT)).Trim()
-            if ($choice -eq $EXIT_OPTION) {
-                return
+        catch {
+            $context.ErrorMessage = $_.Exception.Message
+            if (-not $Validate -and $context.State -in @([State]::CONFIG_HELP, [State]::CONFIRM, [State]::EXECUTE)) {
+                Write-Host "`nOPERATION FAILED" -ForegroundColor Red
+                Write-Host $context.ErrorMessage -ForegroundColor Red
+                $context.State = [State]::RETURN_PROMPT
             }
-            if (-not $options.Contains($choice)) {
-                Write-Host 'Invalid selection.' -ForegroundColor Yellow
-                Start-Sleep -Seconds $ERROR_DELAY
-                continue
+            elseif (-not $Validate -and $context.State -in @([State]::CONFIG_LOADING, [State]::CONFIG_VALIDATION, [State]::BUILD_ACTIONS, [State]::STATUS, [State]::MENU_SELECTION, [State]::RETURN_PROMPT)) {
+                $context.State = [State]::TOOL_ERROR
             }
-            try {
-                Open-Tool `
-                    @parameters `
-                    -Definition $tools[([int]$choice - 1)].Definition
-            }
-            catch {
-                Write-Host "`nTOOL FAILED: $($_.Exception.Message)" -ForegroundColor Red
-                [void](Read-Host $RETURN_PROMPT)
+            else {
+                Write-Host "`nINITIALIZATION FAILED: $($context.ErrorMessage)" -ForegroundColor Red
+                $context.ExitCode = 1
+                $context.State = [State]::FINALIZE
             }
         }
     }
-    catch {
-        Write-Host "`nINITIALIZATION FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    if ($context.ExitCode -ne 0) {
         if (-not $Validate) {
             [void](Read-Host $EXIT_PROMPT)
         }
-        exit 1
+        exit $context.ExitCode
     }
 }
 
