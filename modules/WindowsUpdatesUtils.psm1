@@ -1,3 +1,4 @@
+
 #requires -Version 5.1
 
 # ==================================================
@@ -6,7 +7,8 @@
 
 function Get-WindowsUpdateStatus {
     param(
-        [hashtable]$Config
+        [hashtable]$Config,
+        [switch]$Menu
     )
     $ux = Get-RegistryProperties -Path $Config.UXPath
     $au = Get-RegistryProperties -Path $Config.AUPath
@@ -35,6 +37,19 @@ function Get-WindowsUpdateStatus {
     $startupMode = Get-ServiceStartupMode `
         -Start $service.Start `
         -Delayed $service.Delayed
+    if ($Menu) {
+        $backups = @(Get-BackupFiles `
+            -Path $Config.BackupPath `
+            -Filter $Config.BackupFilter `
+            -Prefixes @($Config.BackupPrefix))
+        return [ordered]@{
+            'Configuration' = $configuration
+            'Service'       = $service.Status
+            'Startup type'  = $Config.StartupLabels[$startupMode]
+            'Backups found' = $backups.Count
+            'Backup folder' = $Config.BackupPath
+        }
+    }
     return [PSCustomObject]@{
         Configuration    = $configuration
         FeaturePauseEnd  = $ux.PauseFeatureUpdatesEndTime
@@ -45,25 +60,6 @@ function Get-WindowsUpdateStatus {
         NoAutoReboot     = $au.NoAutoRebootWithLoggedOnUsers
         ServiceStatus    = $service.Status
         ServiceStartMode = $Config.StartupLabels[$startupMode]
-    }
-}
-
-
-function Get-WindowsUpdateMenuStatus {
-    param(
-        [hashtable]$Config
-    )
-    $backups = @(Get-BackupFiles `
-        -Path $Config.BackupPath `
-        -Filter $Config.BackupFilter `
-        -Prefixes @($Config.BackupPrefix))
-    $status = Get-WindowsUpdateStatus -Config $Config
-    return [ordered]@{
-        'Configuration' = $status.Configuration
-        'Service'       = $status.ServiceStatus
-        'Startup type'  = $status.ServiceStartMode
-        'Backups found' = $backups.Count
-        'Backup folder' = $Config.BackupPath
     }
 }
 
@@ -92,54 +88,40 @@ function Remove-WindowsUpdateOverrides {
 
 
 # ==================================================
-# CONFIGURATION BACKUP FUNCTIONS
+# CONFIGURATION FUNCTIONS
 # ==================================================
 
-function Backup-WindowsUpdateConfiguration {
+function Get-WindowsUpdateConfiguration {
     param(
         [hashtable]$Config
     )
-    $data = [ordered]@{
-        Registry = @(Get-RegistryConfiguration `
-            -RegistryProperties $Config.RegistryProperties)
-        Service = Get-ServiceConfiguration `
-            -Name $Config.ServiceName `
-            -RegistryPath $Config.ServiceRegistry `
-            -ComputerName $Config.ComputerName
+    $registry = @(Get-RegistryConfiguration `
+        -RegistryProperties $Config.RegistryProperties)
+    $service = Get-ServiceConfiguration `
+        -Name $Config.ServiceName `
+        -RegistryPath $Config.ServiceRegistry `
+        -ComputerName $Config.ComputerName
+    return [ordered]@{
+        Registry = $registry
+        Service  = $service
     }
-    $backupFile = Get-TimestampedFilePath `
-        -Path $Config.BackupPath `
-        -Prefix $Config.BackupPrefix `
-        -Extension $Config.BackupExtension `
-        -TimestampFormat $Config.TimestampFormat
-    $backup = New-ConfigurationBackup `
-        -ComputerName $Config.ComputerName `
-        -Configuration $data `
-        -Destination $backupFile
-    Write-Host "Configuration backup: $backup" -ForegroundColor Cyan
 }
 
 
-function Restore-WindowsUpdateBackup {
+# ==================================================
+# CONFIGURATION BACKUP FUNCTIONS
+# ==================================================
+
+function Read-WindowsUpdateBackup {
     param(
-        [hashtable]$Config
+        [hashtable]$Config,
+        [Parameter(Mandatory = $true)]
+        [System.IO.FileInfo[]]$Backups
     )
-    $backups = @(Get-BackupFiles `
-        -Path $Config.BackupPath `
-        -Filter $Config.BackupFilter `
-        -Prefixes @($Config.BackupPrefix))
-    if ($backups.Count -eq 0) {
-        Write-Host 'No configuration backups found.' -ForegroundColor Yellow
-        return
+    if ($Backups.Count -ne 1) {
+        throw 'Exactly one Windows Update backup must be selected.'
     }
-    $backup = Select-Item `
-        -Items $backups `
-        -DisplayProperty 'Name' `
-        -Prompt $Config.RestorePrompt `
-        -CancelLabel $Config.CancelLabel
-    if ($null -eq $backup) {
-        return
-    }
+    $backup = $Backups[0]
     $configuration = Read-ConfigurationBackup `
         -Path $backup.FullName `
         -ComputerName $Config.ComputerName `
@@ -155,27 +137,42 @@ function Restore-WindowsUpdateBackup {
         -RegistryProperties $Config.RegistryProperties)) {
         throw 'Invalid registry configuration.'
     }
-    Write-Host "Selected backup: $($backup.Name)" -ForegroundColor Cyan
-    Write-Host "Backup created: $($configuration.Created)"
-    Write-Warning 'Restoring may reinstate previous update restrictions.'
-    if (-not (Confirm-Operation `
-        -Message $Config.RestoreConfirm `
-        -Prompt $Config.ConfirmPrompt `
-        -Response $Config.ConfirmResponse)) {
-        return
+    return $configuration
+}
+
+
+# ==================================================
+# CONFIGURATION RESTORATION FUNCTIONS
+# ==================================================
+
+function Restore-WindowsUpdateConfiguration {
+    param(
+        [hashtable]$Config,
+        [Parameter(Mandatory = $true)]
+        [object]$Configuration
+    )
+    if (-not (Test-ServiceConfiguration `
+        -Configuration $Configuration.Service `
+        -Name $Config.ServiceName `
+        -ComputerName $Config.ComputerName)) {
+        throw 'Invalid service configuration.'
     }
-    Backup-WindowsUpdateConfiguration -Config $Config
+    if (-not (Test-RegistrySnapshotStructure `
+        -Snapshot $Configuration.Registry `
+        -RegistryProperties $Config.RegistryProperties)) {
+        throw 'Invalid registry configuration.'
+    }
     Restore-RegistrySnapshot `
-        -Snapshot $configuration.Registry `
+        -Snapshot $Configuration.Registry `
         -RegistryProperties $Config.RegistryProperties
     Restore-ServiceConfiguration `
-        -Configuration $configuration.Service `
+        -Configuration $Configuration.Service `
         -Name $Config.ServiceName `
         -RegistryPath $Config.ServiceRegistry `
         -ComputerName $Config.ComputerName `
         -ServiceControlPath $Config.ServiceControl `
         -Timeout $Config.ServiceTimeout
-    if (-not (Test-RegistrySnapshot -Snapshot $configuration.Registry)) {
+    if (-not (Test-RegistrySnapshot -Snapshot $Configuration.Registry)) {
         throw 'Registry restoration verification failed.'
     }
     Write-Host 'Windows Update configuration restored.' -ForegroundColor Green
@@ -188,8 +185,8 @@ function Restore-WindowsUpdateBackup {
 
 Export-ModuleMember -Function @(
     'Get-WindowsUpdateStatus'
-    'Get-WindowsUpdateMenuStatus'
     'Remove-WindowsUpdateOverrides'
-    'Backup-WindowsUpdateConfiguration'
-    'Restore-WindowsUpdateBackup'
+    'Get-WindowsUpdateConfiguration'
+    'Read-WindowsUpdateBackup'
+    'Restore-WindowsUpdateConfiguration'
 )

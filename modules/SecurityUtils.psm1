@@ -1,3 +1,4 @@
+
 #requires -Version 5.1
 
 # ==================================================
@@ -49,7 +50,8 @@ function Get-SecurityMenuStatus {
         [hashtable]$Config
     )
     $defender = Get-MpComputerStatus -ErrorAction Stop
-    $smartScreen = Get-SmartScreenStatus -Config $Config
+    $windows = Get-RegistryProperties -Path $Config.WindowsPath
+    $edge = Get-RegistryProperties -Path $Config.EdgePath
     $backups = @(Get-BackupFiles `
         -Path $Config.BackupPath `
         -Filter $Config.BackupFilter `
@@ -60,9 +62,9 @@ function Get-SecurityMenuStatus {
         'Behaviour monitoring'       = $defender.BehaviorMonitorEnabled
         'IOAV protection'            = $defender.IoavProtectionEnabled
         'Tamper protection'          = $defender.IsTamperProtected
-        'Windows SmartScreen policy' = $smartScreen.WindowsSmartScreen
-        'Edge SmartScreen policy'    = $smartScreen.EdgeSmartScreen
-        'Edge PUA policy'            = $smartScreen.EdgePUABlocking
+        'Windows SmartScreen policy' = $windows.EnableSmartScreen
+        'Edge SmartScreen policy'    = $edge.SmartScreenEnabled
+        'Edge PUA policy'            = $edge.SmartScreenPuaEnabled
         'Backups found'              = $backups.Count
         'Backup folder'              = $Config.BackupPath
     }
@@ -136,10 +138,10 @@ function Disable-SecuritySetting {
 
 
 # ==================================================
-# CONFIGURATION BACKUP FUNCTIONS
+# CONFIGURATION FUNCTIONS
 # ==================================================
 
-function Backup-SecurityConfiguration {
+function Get-SecurityConfiguration {
     param(
         [hashtable]$Config
     )
@@ -152,20 +154,12 @@ function Backup-SecurityConfiguration {
         }
         $defender[$property] = $preferences.$property
     }
-    $data = [ordered]@{
+    $registry = @(Get-RegistryConfiguration `
+        -RegistryProperties $Config.RegistryProperties)
+    return [ordered]@{
         Defender = $defender
-        Registry = @(Get-RegistryConfiguration -RegistryProperties $Config.RegistryProperties)
+        Registry = $registry
     }
-    $backupFile = Get-TimestampedFilePath `
-        -Path $Config.BackupPath `
-        -Prefix $Config.BackupPrefix `
-        -Extension $Config.BackupExtension `
-        -TimestampFormat $Config.TimestampFormat
-    $backup = New-ConfigurationBackup `
-        -ComputerName $Config.ComputerName `
-        -Configuration $data `
-        -Destination $backupFile
-    Write-Host "Configuration backup: $backup" -ForegroundColor Cyan
 }
 
 
@@ -179,5 +173,5 @@ Export-ModuleMember -Function @(
     'Get-SecurityMenuStatus'
     'Enable-SecuritySetting'
     'Disable-SecuritySetting'
-    'Backup-SecurityConfiguration'
+    'Get-SecurityConfiguration'
 )

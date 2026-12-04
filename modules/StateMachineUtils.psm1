@@ -152,9 +152,6 @@ function Resolve-PipelineSteps {
     }
     foreach ($reference in @($Definition.PIPELINE_STATES[$State])) {
         if ($reference -is [string]) {
-            if (-not $Definition.ContainsKey('PIPELINE_STEPS')) {
-                throw "Pipeline step dictionary missing: $State"
-            }
             if ($Definition.PIPELINE_STEPS -isnot [hashtable]) {
                 throw 'PIPELINE_STEPS must be a hashtable.'
             }
@@ -216,9 +213,36 @@ function Test-ToolDefinition {
             throw "Missing pipeline for action $key."
         }
         if ($action.ContainsKey('TargetSelection')) {
-            Test-ToolTargetSelection `
-                -Selection $action.TargetSelection `
-                -Config $Config
+            $selection = $action.TargetSelection
+            if ($selection -isnot [hashtable]) {
+                throw "Invalid target selection for action $key."
+            }
+            foreach ($field in @('Title', 'Command', 'ConfigKey')) {
+                if ($selection[$field] -isnot [string] -or [string]::IsNullOrWhiteSpace($selection[$field])) {
+                    throw "Invalid target selection field $field for action $key."
+                }
+            }
+            if ($selection.ContainsKey('DisplayProperty')) {
+                if ($selection.DisplayProperty -isnot [string] -or [string]::IsNullOrWhiteSpace($selection.DisplayProperty)) {
+                    throw "Invalid target display property for action $key."
+                }
+            }
+            if ($selection.ContainsKey('AllLabel')) {
+                if ($null -ne $selection.AllLabel -and $selection.AllLabel -isnot [string]) {
+                    throw "Invalid target ALL label for action $key."
+                }
+            }
+            if ($selection.Args -isnot [hashtable]) {
+                throw "Invalid target selection arguments for action $key."
+            }
+            if (-not $Config.ContainsKey($selection.ConfigKey)) {
+                throw "Unknown target selection configuration key: $($selection.ConfigKey)"
+            }
+            if ($Config[$selection.ConfigKey] -isnot [array]) {
+                throw "Target selection configuration must be an array: $($selection.ConfigKey)"
+            }
+            $null = Get-Command -Name $selection.Command -ErrorAction Stop
+            $null = Resolve-ToolArguments -Arguments $selection.Args -Config $Config
         }
     }
     $steps = @()
@@ -249,8 +273,16 @@ function Test-ToolDefinition {
         }
         $null = Get-Command -Name $step.Command -ErrorAction Stop
         $null = Resolve-ToolArguments -Arguments $step.Args -Config $Config
-        if ($step.Output -notin @('Host', 'List', 'Table', 'Discard')) {
+        if ($step.Output -notin @('Host', 'List', 'Table', 'Discard', 'Store')) {
             throw "Unsupported pipeline output: $($step.Output)"
+        }
+        if ($step.Output -eq 'Store') {
+            if ($step.Result -isnot [string] -or [string]::IsNullOrWhiteSpace($step.Result)) {
+                throw "Missing pipeline result name: $($step.Command)"
+            }
+            if (-not $Config.ContainsKey($step.Result)) {
+                throw "Unknown pipeline result key: $($step.Result)"
+            }
         }
     }
     $null = Get-Command -Name $Definition.STATUS_FN_CONFIG.Command -ErrorAction Stop
@@ -266,11 +298,26 @@ function Invoke-ToolPipeline {
     $ErrorActionPreference = 'Stop'
     foreach ($step in $Steps) {
         $command = $step.Command
-        $arguments = Resolve-ToolArguments `
-            -Arguments $step.Args `
-            -Config $Config
         try {
+            $arguments = Resolve-ToolArguments `
+                -Arguments $step.Args `
+                -Config $Config
             switch ($step.Output) {
+                'Store' {
+                    $result = @(& $command @arguments)
+                    if ($Config[$step.Result] -is [array]) {
+                        $Config[$step.Result] = $result
+                    }
+                    elseif ($result.Count -eq 1) {
+                        $Config[$step.Result] = $result[0]
+                    }
+                    elseif ($result.Count -eq 0) {
+                        $Config[$step.Result] = $null
+                    }
+                    else {
+                        throw "Expected a single result: $($step.Result)"
+                    }
+                }
                 'List' {
                     & $command @arguments | Format-List | Out-Host
                 }
@@ -299,75 +346,51 @@ function Invoke-ToolPipeline {
 # TARGET SELECTION
 # ==================================================
 
-function Test-ToolTargetSelection {
-    param(
-        [hashtable]$Selection,
-        [hashtable]$Config
-    )
-    if ($null -eq $Selection) {
-        throw 'Target selection configuration is missing.'
-    }
-    foreach ($key in @('Title', 'Command', 'ConfigKey', 'AllLabel')) {
-        if ($Selection[$key] -isnot [string] -or [string]::IsNullOrWhiteSpace($Selection[$key])) {
-            throw "Invalid target selection field: $key"
-        }
-    }
-    if ($Selection.Args -isnot [hashtable]) {
-        throw 'Invalid target selection arguments.'
-    }
-    if (-not $Config.ContainsKey($Selection.ConfigKey)) {
-        throw "Unknown target selection configuration key: $($Selection.ConfigKey)"
-    }
-    if ($Config[$Selection.ConfigKey] -isnot [array]) {
-        throw "Target selection configuration must be an array: $($Selection.ConfigKey)"
-    }
-    $null = Get-Command -Name $Selection.Command -ErrorAction Stop
-    $null = Resolve-ToolArguments `
-        -Arguments $Selection.Args `
-        -Config $Config
-}
-
-
 function Select-ToolTargets {
     param(
-        [hashtable]$Selection,
-        [hashtable]$Config,
+        [object[]]$Targets,
+        [string]$Title,
+        [int]$Width,
+        [string]$DisplayProperty,
+        [string]$AllLabel,
         [string]$Prompt = 'Select an option'
     )
-    $ErrorActionPreference = 'Stop'
-    $command = $Selection.Command
-    $arguments = Resolve-ToolArguments `
-        -Arguments $Selection.Args `
-        -Config $Config
-    $targets = @(& $command @arguments)
-    foreach ($target in $targets) {
-        if ($target -isnot [string] -or [string]::IsNullOrWhiteSpace($target)) {
-            throw 'Target discovery must return non-empty strings.'
-        }
-    }
-    $targets = @($targets | Sort-Object -Unique)
     $options = [ordered]@{}
     $colors = @{}
-    for ($i = 0; $i -lt $targets.Count; $i++) {
+    for ($i = 0; $i -lt $Targets.Count; $i++) {
+        $target = $Targets[$i]
+        if ($null -eq $target) {
+            throw 'Target cannot be null.'
+        }
+        $display = $target
+        if ($DisplayProperty) {
+            if ($null -eq $target.PSObject.Properties[$DisplayProperty]) {
+                throw "Target display property not found: $DisplayProperty"
+            }
+            $display = $target.$DisplayProperty
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$display)) {
+            throw 'Target display value cannot be empty.'
+        }
         $key = [string]($i + 1)
-        $options[$key] = $targets[$i]
+        $options[$key] = [string]$display
         $colors[$key] = 'White'
     }
     $allOption = $null
-    if ($targets.Count -gt 0) {
-        $allOption = [string]($targets.Count + 1)
-        $options[$allOption] = $Selection.AllLabel
+    if ($Targets.Count -gt 0 -and -not [string]::IsNullOrWhiteSpace($AllLabel)) {
+        $allOption = [string]($Targets.Count + 1)
+        $options[$allOption] = $AllLabel
         $colors[$allOption] = 'Yellow'
     }
     $options['0'] = 'Return to previous menu'
     $colors['0'] = 'Red'
     while ($true) {
         Show-Menu `
-            -Title $Selection.Title `
-            -Width $Config.MenuWidth `
+            -Title $Title `
+            -Width $Width `
             -Options $options `
             -Colors $colors
-        if ($targets.Count -eq 0) {
+        if ($Targets.Count -eq 0) {
             Write-Host 'No available targets found.' -ForegroundColor Yellow
         }
         $choice = ([string](Read-Host $Prompt)).Trim()
@@ -375,10 +398,10 @@ function Select-ToolTargets {
             return
         }
         if ($null -ne $allOption -and $choice -eq $allOption) {
-            return $targets
+            return $Targets
         }
         if ($options.Contains($choice)) {
-            return $targets[([int]$choice - 1)]
+            return $Targets[([int]$choice - 1)]
         }
         Write-Host 'Invalid selection.' -ForegroundColor Yellow
         Start-Sleep -Seconds 2
@@ -493,24 +516,23 @@ function Get-ToolStatus {
         [hashtable]$Definition,
         [hashtable]$Config
     )
-    $status = [ordered]@{}
     try {
-        $statusCommand = $Definition.STATUS_FN_CONFIG.Command
+        $command = $Definition.STATUS_FN_CONFIG.Command
         $arguments = Resolve-ToolArguments `
             -Arguments $Definition.STATUS_FN_CONFIG.Args `
             -Config $Config
-        $status = & $statusCommand @arguments
+        $status = & $command @arguments
         if ($status -isnot [System.Collections.IDictionary]) {
             throw 'Status command must return a dictionary.'
         }
+        return $status
     }
     catch {
-        $status = [ordered]@{
-            'Status error' = $_.Exception.Message
+        return [ordered]@{
+            'Status error'  = $_.Exception.Message
             'Backup folder' = $Config.BackupPath
         }
     }
-    return $status
 }
 
 
@@ -526,7 +548,6 @@ Export-ModuleMember -Function @(
     'Resolve-PipelineSteps'
     'Test-ToolDefinition'
     'Invoke-ToolPipeline'
-    'Test-ToolTargetSelection'
     'Select-ToolTargets'
     'Get-ToolMenu'
     'Get-ToolStatus'

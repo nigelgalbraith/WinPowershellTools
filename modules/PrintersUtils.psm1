@@ -5,34 +5,17 @@
 # STATUS FUNCTIONS
 # ==================================================
 
-function Get-QueueFiles {
-    param(
-        [string]$Path,
-        [string[]]$Extensions
-    )
-    Get-DirectoryFiles `
-        -Path $Path `
-        -Extensions $Extensions `
-        -AllowDirectories $true `
-        -RejectUnexpectedFiles $false
-}
-
-
-function Get-PrinterNames {
-    Get-Printer -ErrorAction Stop |
-        Sort-Object Name |
-        Select-Object -ExpandProperty Name
-}
-
-
 function Get-PrinterStatus {
     param(
-        [hashtable]$Config
+        [hashtable]$Config,
+        [switch]$Detailed
     )
     $service = Get-Service -Name $Config.ServiceName -ErrorAction Stop
-    $files = @(Get-QueueFiles `
+    $files = @(Get-DirectoryFiles `
         -Path $Config.SpoolerPath `
-        -Extensions $Config.Extensions)
+        -Extensions $Config.Extensions `
+        -AllowDirectories $true `
+        -RejectUnexpectedFiles $false)
     $queueBackups = @(Get-BackupFiles `
         -Path $Config.BackupPath `
         -Filter $Config.BackupFilter `
@@ -47,7 +30,7 @@ function Get-PrinterStatus {
         $printers = @(Get-Printer -ErrorAction Stop)
         $drivers = @(Get-PrinterDriver -ErrorAction Stop)
     }
-    return [ordered]@{
+    $status = [ordered]@{
         'Spooler status'        = $service.Status
         'Startup type'          = $service.StartType
         'Installed printers'    = if ($service.Status -eq 'Running') { $printers.Count } else { 'Unavailable' }
@@ -57,26 +40,70 @@ function Get-PrinterStatus {
         'Configuration backups' = $configurationBackups.Count
         'Backup folder'         = $Config.BackupPath
     }
+    if ($Detailed) {
+        return [PSCustomObject]@{
+            Status   = $status
+            Printers = $printers
+        }
+    }
+    return $status
 }
 
 
+function Get-SelectedPrinterDrivers {
+    param(
+        [object[]]$Printers
+    )
+    $driverNames = @($Printers |
+        Select-Object -ExpandProperty DriverName |
+        Sort-Object -Unique)
+    Get-PrinterDriver -ErrorAction Stop |
+        Where-Object { $_.Name -in $driverNames } |
+        Sort-Object Name
+}
+
+
+function Get-SelectedPrintJobs {
+    param(
+        [object[]]$Printers
+    )
+    foreach ($printer in $Printers) {
+        Get-PrintJob -PrinterObject $printer -ErrorAction Stop
+    }
+}
+
+
+# ==================================================
+# DISPLAY FUNCTIONS
+# ==================================================
+
 function Show-PrinterStatus {
     param(
-        [hashtable]$Config
+        [object]$Report
     )
-    $status = Get-PrinterStatus -Config $Config
-    [PSCustomObject]$status | Format-List | Out-Host
-    if ($status['Spooler status'] -eq 'Running') {
-        Get-Printer -ErrorAction Stop |
+    [PSCustomObject]$Report.Status | Format-List | Out-Host
+    if ($Report.Printers.Count -gt 0) {
+        $Report.Printers |
             Format-Table Name, DriverName, PortName, PrinterStatus -AutoSize |
             Out-Host
     }
 }
 
 
-function Get-AllPrintJobs {
-    foreach ($printer in @(Get-PrinterNames)) {
-        Get-PrintJob -PrinterName $printer -ErrorAction Stop
+function Show-SelectedPrintJobs {
+    param(
+        [object[]]$Printers,
+        [object[]]$Jobs
+    )
+    foreach ($printer in $Printers) {
+        $printerJobs = @($Jobs |
+            Where-Object { $_.PrinterName -eq $printer.Name })
+        Write-Host "`nPrinter: $($printer.Name)" -ForegroundColor Cyan
+        if ($printerJobs.Count -eq 0) {
+            Write-Host 'No pending print jobs.' -ForegroundColor White
+            continue
+        }
+        $printerJobs | Format-Table -AutoSize | Out-Host
     }
 }
 
@@ -88,27 +115,21 @@ function Get-AllPrintJobs {
 function Reset-PrinterQueues {
     param(
         [Parameter(Mandatory = $true)]
-        [string[]]$PrinterNames
+        [object[]]$Printers
     )
-    $installedPrinters = @(Get-PrinterNames)
-    foreach ($printer in $PrinterNames) {
-        if ($printer -notin $installedPrinters) {
-            throw "Printer not found: $printer"
-        }
-    }
-    foreach ($printer in $PrinterNames) {
-        $jobs = @(Get-PrintJob -PrinterName $printer -ErrorAction Stop)
+    foreach ($printer in $Printers) {
+        $jobs = @(Get-PrintJob -PrinterObject $printer -ErrorAction Stop)
         foreach ($job in $jobs) {
             Remove-PrintJob `
                 -InputObject $job `
                 -Confirm:$false `
                 -ErrorAction Stop
         }
-        $remaining = @(Get-PrintJob -PrinterName $printer -ErrorAction Stop)
+        $remaining = @(Get-PrintJob -PrinterObject $printer -ErrorAction Stop)
         if ($remaining.Count -gt 0) {
-            throw "Print queue could not be completely cleared: $printer"
+            throw "Print queue could not be completely cleared: $($printer.Name)"
         }
-        Write-Host "Printer queue reset: $printer ($($jobs.Count) jobs removed)." -ForegroundColor Green
+        Write-Host "Printer queue reset: $($printer.Name) ($($jobs.Count) jobs removed)." -ForegroundColor Green
     }
 }
 
@@ -126,13 +147,15 @@ function Backup-PrintQueue {
         throw "Unexpected Print Spooler state: $($service.Status)"
     }
     $wasRunning = $service.Status -eq 'Running'
-    if ($wasRunning) {
-        Stop-Service -Name $Config.ServiceName -ErrorAction Stop
-    }
     try {
-        $files = @(Get-QueueFiles `
+        if ($wasRunning) {
+            Stop-Service -InputObject $service -ErrorAction Stop
+        }
+        $files = @(Get-DirectoryFiles `
             -Path $Config.SpoolerPath `
-            -Extensions $Config.Extensions)
+            -Extensions $Config.Extensions `
+            -AllowDirectories $true `
+            -RejectUnexpectedFiles $false)
         if ($files.Count -eq 0) {
             Write-Host 'No spool files to back up.' -ForegroundColor Cyan
             return
@@ -147,7 +170,10 @@ function Backup-PrintQueue {
     }
     finally {
         if ($wasRunning) {
-            Start-Service -Name $Config.ServiceName -ErrorAction Stop
+            $service.Refresh()
+            if ($service.Status -ne 'Running') {
+                Start-Service -InputObject $service -ErrorAction Stop
+            }
         }
     }
 }
@@ -161,15 +187,19 @@ function Clear-PrintQueue {
     if ($service.Status -ne 'Stopped') {
         throw 'The Print Spooler must be stopped before clearing the queue.'
     }
-    $files = @(Get-QueueFiles `
+    $files = @(Get-DirectoryFiles `
         -Path $Config.SpoolerPath `
-        -Extensions $Config.Extensions)
+        -Extensions $Config.Extensions `
+        -AllowDirectories $true `
+        -RejectUnexpectedFiles $false)
     foreach ($file in $files) {
         Remove-Item -LiteralPath $file.FullName -Force -ErrorAction Stop
     }
-    $remaining = @(Get-QueueFiles `
+    $remaining = @(Get-DirectoryFiles `
         -Path $Config.SpoolerPath `
-        -Extensions $Config.Extensions)
+        -Extensions $Config.Extensions `
+        -AllowDirectories $true `
+        -RejectUnexpectedFiles $false)
     if ($remaining.Count -gt 0) {
         throw 'Print queue could not be completely cleared.'
     }
@@ -179,40 +209,62 @@ function Clear-PrintQueue {
 
 function Restore-PrintQueue {
     param(
-        [hashtable]$Config
+        [hashtable]$Config,
+        [Parameter(Mandatory = $true)]
+        [System.IO.FileInfo[]]$Backups
     )
-    $backups = @(Get-BackupFiles `
-        -Path $Config.BackupPath `
-        -Filter $Config.BackupFilter `
-        -Prefixes @($Config.BackupPrefix, $Config.RestorePrefix))
-    if ($backups.Count -eq 0) {
-        Write-Host 'No queue backups found.' -ForegroundColor Yellow
-        return
+    if ($Backups.Count -ne 1) {
+        throw 'Exactly one queue backup must be selected.'
     }
-    $backup = Select-Item `
-        -Items $backups `
-        -DisplayProperty 'Name' `
-        -Prompt $Config.RestorePrompt `
-        -CancelLabel $Config.CancelLabel
-    if ($null -eq $backup) {
-        return
+    $backup = $Backups[0]
+    Assert-RegularFile -Path $backup.FullName
+    Initialize-Assemblies -Assemblies @(
+        'System.IO.Compression'
+        'System.IO.Compression.FileSystem'
+    )
+    $archive = [IO.Compression.ZipFile]::OpenRead($backup.FullName)
+    try {
+        [void](Test-ZipEntries `
+            -Entries @($archive.Entries) `
+            -Extensions $Config.Extensions)
     }
-    Write-Host "Selected backup: $($backup.Name)" -ForegroundColor Cyan
-    if (-not (Confirm-Operation `
-        -Message $Config.RestoreConfirm `
-        -Prompt $Config.ConfirmPrompt `
-        -Response $Config.ConfirmResponse)) {
-        return
+    finally {
+        $archive.Dispose()
     }
     $service = Get-Service -Name $Config.ServiceName -ErrorAction Stop
     if ($service.Status -notin @('Running', 'Stopped')) {
         throw "Unexpected Print Spooler state: $($service.Status)"
     }
     $wasRunning = $service.Status -eq 'Running'
-    Stop-Service -Name $Config.ServiceName -ErrorAction Stop
     try {
-        Backup-PrintQueue -Config $Config -Prefix $Config.RestorePrefix
-        Clear-PrintQueue -Config $Config
+        if ($wasRunning) {
+            Stop-Service -InputObject $service -ErrorAction Stop
+        }
+        $files = @(Get-DirectoryFiles `
+            -Path $Config.SpoolerPath `
+            -Extensions $Config.Extensions `
+            -AllowDirectories $true `
+            -RejectUnexpectedFiles $false)
+        if ($files.Count -gt 0) {
+            $destination = Get-TimestampedFilePath `
+                -Path $Config.BackupPath `
+                -Prefix $Config.RestorePrefix `
+                -Extension $Config.BackupExtension `
+                -TimestampFormat $Config.TimestampFormat
+            New-VerifiedBackup -Files $files -Destination $destination
+            Write-Host "Pre-restore backup created: $destination" -ForegroundColor Green
+        }
+        foreach ($file in $files) {
+            Remove-Item -LiteralPath $file.FullName -Force -ErrorAction Stop
+        }
+        $remaining = @(Get-DirectoryFiles `
+            -Path $Config.SpoolerPath `
+            -Extensions $Config.Extensions `
+            -AllowDirectories $true `
+            -RejectUnexpectedFiles $false)
+        if ($remaining.Count -gt 0) {
+            throw 'Print queue could not be completely cleared.'
+        }
         Expand-ZipArchive `
             -ArchivePath $backup.FullName `
             -Destination $Config.SpoolerPath `
@@ -221,7 +273,10 @@ function Restore-PrintQueue {
     }
     finally {
         if ($wasRunning) {
-            Start-Service -Name $Config.ServiceName -ErrorAction Stop
+            $service.Refresh()
+            if ($service.Status -ne 'Running') {
+                Start-Service -InputObject $service -ErrorAction Stop
+            }
         }
     }
 }
@@ -234,54 +289,42 @@ function Restore-PrintQueue {
 function Remove-Printers {
     param(
         [Parameter(Mandatory = $true)]
-        [string[]]$PrinterNames
+        [AllowEmptyCollection()]
+        [object[]]$Printers,
+        [switch]$RequireAllRemoved
     )
-    $installedPrinters = @(Get-Printer -ErrorAction Stop)
-    foreach ($name in $PrinterNames) {
-        if ($name -notin $installedPrinters.Name) {
-            throw "Printer not found: $name"
-        }
-    }
-    foreach ($name in $PrinterNames) {
-        $printer = $installedPrinters |
-            Where-Object { $_.Name -eq $name }
+    $printerNames = @($Printers | Select-Object -ExpandProperty Name)
+    foreach ($printer in $Printers) {
         Remove-Printer `
             -InputObject $printer `
             -Confirm:$false `
             -ErrorAction Stop
-        Write-Host "Printer removed: $name" -ForegroundColor Green
+        Write-Host "Printer removed: $($printer.Name)" -ForegroundColor Green
     }
-    $remaining = @(Get-PrinterNames |
-        Where-Object { $_ -in $PrinterNames })
-    if ($remaining.Count -gt 0) {
-        throw 'Not all selected printer queues could be removed.'
-    }
-    Write-Host "Printers removed: $($PrinterNames.Count)" -ForegroundColor Green
-}
-
-
-function Remove-AllPrinters {
-    $printers = @(Get-PrinterNames)
-    if ($printers.Count -eq 0) {
-        Write-Host 'No installed printers found.' -ForegroundColor Cyan
-        return
-    }
-    Remove-Printers -PrinterNames $printers
-    $remaining = @(Get-PrinterNames)
-    if ($remaining.Count -gt 0) {
+    $remaining = @(Get-Printer -ErrorAction Stop)
+    if ($RequireAllRemoved -and $remaining.Count -gt 0) {
         throw 'Not all printer queues could be removed.'
     }
+    if (@($remaining | Where-Object { $_.Name -in $printerNames }).Count -gt 0) {
+        throw 'Not all selected printer queues could be removed.'
+    }
+    Write-Host "Printers removed: $($Printers.Count)" -ForegroundColor Green
 }
 
 
 function Remove-UnusedPrinterDrivers {
-    $printers = @(Get-Printer -ErrorAction Stop)
-    $usedDrivers = @($printers | ForEach-Object { $_.DriverName })
-    $drivers = @(Get-PrinterDriver -ErrorAction Stop |
+    param(
+        [object[]]$Printers,
+        [object[]]$Drivers
+    )
+    $usedDrivers = @($Printers |
+        Select-Object -ExpandProperty DriverName |
+        Sort-Object -Unique)
+    $unusedDrivers = @($Drivers |
         Where-Object { $_.Name -notin $usedDrivers })
     $removed = 0
     $failed = @()
-    foreach ($driver in $drivers) {
+    foreach ($driver in $unusedDrivers) {
         try {
             Remove-PrinterDriver `
                 -Name $driver.Name `
@@ -339,8 +382,15 @@ function Backup-PrinterConfiguration {
 
 function Restore-PrinterConfiguration {
     param(
-        [hashtable]$Config
+        [hashtable]$Config,
+        [Parameter(Mandatory = $true)]
+        [System.IO.FileInfo[]]$Backups
     )
+    if ($Backups.Count -ne 1) {
+        throw 'Exactly one printer configuration backup must be selected.'
+    }
+    $backup = $Backups[0]
+    Assert-RegularFile -Path $backup.FullName
     if (-not (Test-Path -LiteralPath $Config.PrintBrmPath -PathType Leaf)) {
         throw "Printer migration utility not found: $($Config.PrintBrmPath)"
     }
@@ -348,29 +398,6 @@ function Restore-PrinterConfiguration {
     if ($service.Status -ne 'Running') {
         throw 'The Print Spooler must be running to restore printer configuration.'
     }
-    $backups = @(Get-BackupFiles `
-        -Path $Config.BackupPath `
-        -Filter $Config.ConfigurationBackupFilter `
-        -Prefixes @($Config.ConfigurationBackupPrefix))
-    if ($backups.Count -eq 0) {
-        Write-Host 'No printer configuration backups found.' -ForegroundColor Yellow
-        return
-    }
-    $backup = Select-Item `
-        -Items $backups `
-        -DisplayProperty 'Name' `
-        -Prompt $Config.RestorePrompt `
-        -CancelLabel $Config.CancelLabel
-    if ($null -eq $backup) {
-        return
-    }
-    if (-not (Confirm-Operation `
-        -Message $Config.ConfigurationRestoreConfirm `
-        -Prompt $Config.ConfirmPrompt `
-        -Response $Config.ConfirmResponse)) {
-        return
-    }
-    Backup-PrinterConfiguration -Config $Config
     & $Config.PrintBrmPath -R -F $backup.FullName | Out-Host
     $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0) {
@@ -385,17 +412,16 @@ function Restore-PrinterConfiguration {
 # ==================================================
 
 Export-ModuleMember -Function @(
-    'Get-QueueFiles'
-    'Get-PrinterNames'
     'Get-PrinterStatus'
+    'Get-SelectedPrinterDrivers'
+    'Get-SelectedPrintJobs'
     'Show-PrinterStatus'
-    'Get-AllPrintJobs'
+    'Show-SelectedPrintJobs'
     'Reset-PrinterQueues'
     'Backup-PrintQueue'
     'Clear-PrintQueue'
     'Restore-PrintQueue'
     'Remove-Printers'
-    'Remove-AllPrinters'
     'Remove-UnusedPrinterDrivers'
     'Backup-PrinterConfiguration'
     'Restore-PrinterConfiguration'

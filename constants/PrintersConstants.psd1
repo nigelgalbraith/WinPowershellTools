@@ -60,9 +60,12 @@
         )
         'StartupEnabled' = 'Automatic'
         'StartupDisabled' = 'Disabled'
-        'RestoreConfirm' = 'Restore this trusted backup? Pending jobs may print again.'
-        'ConfigurationRestoreConfirm' = 'Restore the selected printer configuration backup?'
         'SelectedPrinters' = @()
+        'SelectedBackups' = @()
+        'PrintJobs' = @()
+        'InstalledPrinters' = @()
+        'InstalledDrivers' = @()
+        'StatusReport' = $null
     }
 
 
@@ -115,18 +118,34 @@
             'ExecuteState' = 'VIEW'
         }
         '2' = @{
-            'Name' = 'View installed printers'
+            'Name' = 'View printer information'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW_PRINTERS'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINTER'
+                'Command' = 'Get-Printer'
+                'Args' = @{}
+                'ConfigKey' = 'SelectedPrinters'
+                'DisplayProperty' = 'Name'
+                'AllLabel' = 'ALL printers'
+            }
         }
         '3' = @{
-            'Name' = 'View installed printer drivers'
+            'Name' = 'View printer drivers'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW_DRIVERS'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINTER'
+                'Command' = 'Get-Printer'
+                'Args' = @{}
+                'ConfigKey' = 'SelectedPrinters'
+                'DisplayProperty' = 'Name'
+                'AllLabel' = 'ALL printers'
+            }
         }
         '4' = @{
             'Name' = 'View pending print jobs'
@@ -134,6 +153,14 @@
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW_JOBS'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINTER'
+                'Command' = 'Get-Printer'
+                'Args' = @{}
+                'ConfigKey' = 'SelectedPrinters'
+                'DisplayProperty' = 'Name'
+                'AllLabel' = 'ALL printers'
+            }
         }
         '5' = @{
             'Name' = 'View ALL printer information'
@@ -141,6 +168,14 @@
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW_ALL'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINTER'
+                'Command' = 'Get-Printer'
+                'Args' = @{}
+                'ConfigKey' = 'SelectedPrinters'
+                'DisplayProperty' = 'Name'
+                'AllLabel' = 'ALL printers'
+            }
         }
 
         # --------------------------------------------------
@@ -198,8 +233,22 @@
             'Name' = 'Restore print queue'
             'Group' = 'PRINT QUEUE MANAGEMENT'
             'Color' = 'Green'
-            'Confirm' = $null
+            'Confirm' = 'Restore this trusted backup? Pending jobs may print again.'
             'ExecuteState' = 'RESTORE_QUEUE'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINT QUEUE BACKUP'
+                'Command' = 'Get-BackupFiles'
+                'Args' = @{
+                    'Path' = '@config.BackupPath'
+                    'Filter' = '@config.BackupFilter'
+                    'Prefixes' = @(
+                        'PrinterSpoolBackup'
+                        'PreRestoreBackup'
+                    )
+                }
+                'ConfigKey' = 'SelectedBackups'
+                'DisplayProperty' = 'Name'
+            }
         }
         '13' = @{
             'Name' = 'Back up and clear all spool files'
@@ -224,8 +273,19 @@
             'Name' = 'Restore printer configuration'
             'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Green'
-            'Confirm' = $null
+            'Confirm' = 'Restore the selected printer configuration backup?'
             'ExecuteState' = 'RESTORE_CONFIGURATION'
+            'TargetSelection' = @{
+                'Title' = 'SELECT PRINTER CONFIGURATION BACKUP'
+                'Command' = 'Get-BackupFiles'
+                'Args' = @{
+                    'Path' = '@config.BackupPath'
+                    'Filter' = '@config.ConfigurationBackupFilter'
+                    'Prefixes' = '@config.ConfigurationBackupPrefix'
+                }
+                'ConfigKey' = 'SelectedBackups'
+                'DisplayProperty' = 'Name'
+            }
         }
 
         # --------------------------------------------------
@@ -240,9 +300,10 @@
             'ExecuteState' = 'RESET_PRINTER_QUEUES'
             'TargetSelection' = @{
                 'Title' = 'SELECT PRINTER'
-                'Command' = 'Get-PrinterNames'
+                'Command' = 'Get-Printer'
                 'Args' = @{}
                 'ConfigKey' = 'SelectedPrinters'
+                'DisplayProperty' = 'Name'
                 'AllLabel' = 'ALL printers'
             }
         }
@@ -254,9 +315,10 @@
             'ExecuteState' = 'REMOVE_PRINTERS'
             'TargetSelection' = @{
                 'Title' = 'SELECT PRINTER'
-                'Command' = 'Get-PrinterNames'
+                'Command' = 'Get-Printer'
                 'Args' = @{}
                 'ConfigKey' = 'SelectedPrinters'
+                'DisplayProperty' = 'Name'
                 'AllLabel' = 'ALL printers'
             }
         }
@@ -322,10 +384,19 @@
         # STATUS STEPS
         # --------------------------------------------------
 
+        'GET_STATUS' = @{
+            'Command' = 'Get-PrinterStatus'
+            'Args' = @{
+                'Config' = '@config'
+                'Detailed' = $true
+            }
+            'Output' = 'Store'
+            'Result' = 'StatusReport'
+        }
         'SHOW_STATUS' = @{
             'Command' = 'Show-PrinterStatus'
             'Args' = @{
-                'Config' = '@config'
+                'Report' = '@config.StatusReport'
             }
             'Output' = 'Host'
         }
@@ -336,20 +407,57 @@
             }
             'Output' = 'Table'
         }
-        'SHOW_PRINTERS' = @{
+        'GET_PRINTERS' = @{
             'Command' = 'Get-Printer'
             'Args' = @{}
-            'Output' = 'Table'
+            'Output' = 'Store'
+            'Result' = 'InstalledPrinters'
+        }
+        'GET_DRIVERS' = @{
+            'Command' = 'Get-PrinterDriver'
+            'Args' = @{}
+            'Output' = 'Store'
+            'Result' = 'InstalledDrivers'
         }
         'SHOW_DRIVERS' = @{
             'Command' = 'Get-PrinterDriver'
             'Args' = @{}
             'Output' = 'Table'
         }
-        'SHOW_JOBS' = @{
-            'Command' = 'Get-AllPrintJobs'
-            'Args' = @{}
+
+        # --------------------------------------------------
+        # SELECTED PRINTER STATUS STEPS
+        # --------------------------------------------------
+
+        'SHOW_SELECTED_PRINTERS' = @{
+            'Command' = 'Write-Output'
+            'Args' = @{
+                'InputObject' = '@config.SelectedPrinters'
+            }
+            'Output' = 'List'
+        }
+        'SHOW_SELECTED_DRIVERS' = @{
+            'Command' = 'Get-SelectedPrinterDrivers'
+            'Args' = @{
+                'Printers' = '@config.SelectedPrinters'
+            }
             'Output' = 'Table'
+        }
+        'GET_SELECTED_JOBS' = @{
+            'Command' = 'Get-SelectedPrintJobs'
+            'Args' = @{
+                'Printers' = '@config.SelectedPrinters'
+            }
+            'Output' = 'Store'
+            'Result' = 'PrintJobs'
+        }
+        'SHOW_SELECTED_JOBS' = @{
+            'Command' = 'Show-SelectedPrintJobs'
+            'Args' = @{
+                'Printers' = '@config.SelectedPrinters'
+                'Jobs' = '@config.PrintJobs'
+            }
+            'Output' = 'Host'
         }
 
         # --------------------------------------------------
@@ -373,14 +481,14 @@
             'Output' = 'Host'
         }
         'START_SPOOLER' = @{
-            'Command' = 'Start-Service'
+            'Command' = 'Start-SystemService'
             'Args' = @{
                 'Name' = '@config.ServiceName'
             }
             'Output' = 'Host'
         }
         'STOP_SPOOLER' = @{
-            'Command' = 'Stop-Service'
+            'Command' = 'Stop-SystemService'
             'Args' = @{
                 'Name' = '@config.ServiceName'
             }
@@ -416,6 +524,7 @@
             'Command' = 'Restore-PrintQueue'
             'Args' = @{
                 'Config' = '@config'
+                'Backups' = '@config.SelectedBackups'
             }
             'Output' = 'Host'
         }
@@ -427,25 +536,31 @@
         'RESET_PRINTER_QUEUES' = @{
             'Command' = 'Reset-PrinterQueues'
             'Args' = @{
-                'PrinterNames' = '@config.SelectedPrinters'
+                'Printers' = '@config.SelectedPrinters'
             }
             'Output' = 'Host'
         }
         'REMOVE_PRINTERS' = @{
             'Command' = 'Remove-Printers'
             'Args' = @{
-                'PrinterNames' = '@config.SelectedPrinters'
+                'Printers' = '@config.SelectedPrinters'
             }
             'Output' = 'Host'
         }
         'REMOVE_ALL_PRINTERS' = @{
-            'Command' = 'Remove-AllPrinters'
-            'Args' = @{}
+            'Command' = 'Remove-Printers'
+            'Args' = @{
+                'Printers' = '@config.InstalledPrinters'
+                'RequireAllRemoved' = $true
+            }
             'Output' = 'Host'
         }
         'REMOVE_DRIVERS' = @{
             'Command' = 'Remove-UnusedPrinterDrivers'
-            'Args' = @{}
+            'Args' = @{
+                'Printers' = '@config.InstalledPrinters'
+                'Drivers' = '@config.InstalledDrivers'
+            }
             'Output' = 'Host'
         }
 
@@ -464,6 +579,7 @@
             'Command' = 'Restore-PrinterConfiguration'
             'Args' = @{
                 'Config' = '@config'
+                'Backups' = '@config.SelectedBackups'
             }
             'Output' = 'Host'
         }
@@ -493,21 +609,23 @@
         # --------------------------------------------------
 
         'VIEW' = @(
-            'SHOW_STATUS'
+            'SHOW_SERVICE'
         )
         'VIEW_PRINTERS' = @(
-            'SHOW_PRINTERS'
+            'SHOW_SELECTED_PRINTERS'
         )
         'VIEW_DRIVERS' = @(
-            'SHOW_DRIVERS'
+            'SHOW_SELECTED_DRIVERS'
         )
         'VIEW_JOBS' = @(
-            'SHOW_JOBS'
+            'GET_SELECTED_JOBS'
+            'SHOW_SELECTED_JOBS'
         )
         'VIEW_ALL' = @(
-            'SHOW_STATUS'
-            'SHOW_DRIVERS'
-            'SHOW_JOBS'
+            'SHOW_SELECTED_PRINTERS'
+            'SHOW_SELECTED_DRIVERS'
+            'GET_SELECTED_JOBS'
+            'SHOW_SELECTED_JOBS'
         )
 
         # --------------------------------------------------
@@ -517,11 +635,13 @@
         'ENABLE' = @(
             'ENABLE_SPOOLER'
             'START_SPOOLER'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
         'DISABLE' = @(
             'STOP_SPOOLER'
             'DISABLE_SPOOLER'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
         'START' = @(
@@ -549,10 +669,12 @@
             'BACKUP_QUEUE'
             'CLEAR_QUEUE'
             'START_SPOOLER'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
         'RESTORE_QUEUE' = @(
             'RESTORE_QUEUE'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
 
@@ -562,15 +684,20 @@
 
         'RESET_PRINTER_QUEUES' = @(
             'RESET_PRINTER_QUEUES'
-            'SHOW_STATUS'
+            'SHOW_SELECTED_PRINTERS'
+            'GET_SELECTED_JOBS'
+            'SHOW_SELECTED_JOBS'
         )
         'REMOVE_PRINTERS' = @(
             'BACKUP_CONFIGURATION'
             'REMOVE_PRINTERS'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
         'REMOVE_DRIVERS' = @(
             'BACKUP_CONFIGURATION'
+            'GET_PRINTERS'
+            'GET_DRIVERS'
             'REMOVE_DRIVERS'
             'SHOW_DRIVERS'
         )
@@ -583,7 +710,9 @@
             'BACKUP_CONFIGURATION'
         )
         'RESTORE_CONFIGURATION' = @(
+            'BACKUP_CONFIGURATION'
             'RESTORE_CONFIGURATION'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
 
@@ -597,6 +726,7 @@
             'CLEAR_QUEUE'
             'ENABLE_SPOOLER'
             'START_SPOOLER'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
         'FULL_RESET' = @(
@@ -607,9 +737,13 @@
             'BACKUP_QUEUE'
             'CLEAR_QUEUE'
             'START_SPOOLER'
+            'GET_PRINTERS'
             'REMOVE_ALL_PRINTERS'
+            'GET_PRINTERS'
+            'GET_DRIVERS'
             'REMOVE_DRIVERS'
             'RESTART_SPOOLER'
+            'GET_STATUS'
             'SHOW_STATUS'
         )
 

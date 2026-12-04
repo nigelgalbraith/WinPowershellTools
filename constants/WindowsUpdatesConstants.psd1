@@ -93,6 +93,10 @@
         )
         'RestoreConfirm' = 'Restore the selected trusted local Windows Update backup?'
         'ServiceConfirm' = 'Change the disabled update service to Manual startup?'
+        'SelectedBackups' = @()
+        'UpdateConfiguration' = $null
+        'RestoreConfiguration' = $null
+        'BackupDestination' = $null
     }
 
 
@@ -116,9 +120,10 @@
     # ==================================================
 
     'STATUS_FN_CONFIG' = @{
-        'Command' = 'Get-WindowsUpdateMenuStatus'
+        'Command' = 'Get-WindowsUpdateStatus'
         'Args' = @{
             'Config' = '@config'
+            'Menu' = $true
         }
     }
 
@@ -281,8 +286,19 @@
             'Name' = 'Restore Windows Update configuration'
             'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Yellow'
-            'Confirm' = $null
+            'Confirm' = 'Restore the selected trusted local Windows Update backup? Previous update restrictions may be reinstated.'
             'ExecuteState' = 'RESTORE'
+            'TargetSelection' = @{
+                'Title' = 'SELECT WINDOWS UPDATE BACKUP'
+                'Command' = 'Get-BackupFiles'
+                'Args' = @{
+                    'Path' = '@config.BackupPath'
+                    'Filter' = '@config.BackupFilter'
+                    'Prefixes' = '@config.BackupPrefix'
+                }
+                'ConfigKey' = 'SelectedBackups'
+                'DisplayProperty' = 'Name'
+            }
         }
 
         # --------------------------------------------------
@@ -447,17 +463,48 @@
         # CONFIGURATION BACKUP STEPS
         # --------------------------------------------------
 
-        'BACKUP_CONFIGURATION' = @{
-            'Command' = 'Backup-WindowsUpdateConfiguration'
+        'GET_CONFIGURATION' = @{
+            'Command' = 'Get-WindowsUpdateConfiguration'
             'Args' = @{
                 'Config' = '@config'
             }
+            'Output' = 'Store'
+            'Result' = 'UpdateConfiguration'
+        }
+        'GET_BACKUP_PATH' = @{
+            'Command' = 'Get-TimestampedFilePath'
+            'Args' = @{
+                'Path' = '@config.BackupPath'
+                'Prefix' = '@config.BackupPrefix'
+                'Extension' = '@config.BackupExtension'
+                'TimestampFormat' = '@config.TimestampFormat'
+            }
+            'Output' = 'Store'
+            'Result' = 'BackupDestination'
+        }
+        'BACKUP_CONFIGURATION' = @{
+            'Command' = 'New-ConfigurationBackup'
+            'Args' = @{
+                'ComputerName' = '@config.ComputerName'
+                'Configuration' = '@config.UpdateConfiguration'
+                'Destination' = '@config.BackupDestination'
+            }
             'Output' = 'Host'
         }
-        'RESTORE_CONFIGURATION' = @{
-            'Command' = 'Restore-WindowsUpdateBackup'
+        'READ_BACKUP' = @{
+            'Command' = 'Read-WindowsUpdateBackup'
             'Args' = @{
                 'Config' = '@config'
+                'Backups' = '@config.SelectedBackups'
+            }
+            'Output' = 'Store'
+            'Result' = 'RestoreConfiguration'
+        }
+        'RESTORE_CONFIGURATION' = @{
+            'Command' = 'Restore-WindowsUpdateConfiguration'
+            'Args' = @{
+                'Config' = '@config'
+                'Configuration' = '@config.RestoreConfiguration'
             }
             'Output' = 'Host'
         }
@@ -546,22 +593,30 @@
         # --------------------------------------------------
 
         'ENABLE_AUTOMATIC' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'ENABLE_AUTOMATIC_UPDATES'
             'SHOW_STATUS'
         )
         'ENABLE_SERVICE' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'ENABLE_UPDATE_SERVICE'
             'START_UPDATE_SERVICE'
             'SHOW_SERVICE'
         )
         'REMOVE_OVERRIDES' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'REMOVE_UPDATE_OVERRIDES'
             'SHOW_STATUS'
         )
         'ENABLE_ALL' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'REMOVE_UPDATE_OVERRIDES'
             'ENABLE_AUTOMATIC_UPDATES'
@@ -577,17 +632,23 @@
         # --------------------------------------------------
 
         'DISABLE_AUTOMATIC' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'DISABLE_AUTOMATIC_UPDATES'
             'SHOW_STATUS'
             'SHOW_MANUAL_UPDATE_WARNING'
         )
         'STOP_SERVICE' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'STOP_UPDATE_SERVICE'
             'SHOW_SERVICE'
         )
         'DISABLE_ALL' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'DISABLE_AUTOMATIC_UPDATES'
             'STOP_UPDATE_SERVICE'
@@ -600,11 +661,15 @@
         # --------------------------------------------------
 
         'START_SERVICE' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'START_UPDATE_SERVICE'
             'SHOW_SERVICE'
         )
         'RESTART_SERVICE' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'RESTART_UPDATE_SERVICE'
             'SHOW_SERVICE'
@@ -615,9 +680,15 @@
         # --------------------------------------------------
 
         'BACKUP' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
         )
         'RESTORE' = @(
+            'READ_BACKUP'
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
+            'BACKUP_CONFIGURATION'
             'RESTORE_CONFIGURATION'
             'SHOW_STATUS'
         )
@@ -627,6 +698,8 @@
         # --------------------------------------------------
 
         'PAUSE' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'SHOW_PAUSE_INSTRUCTIONS'
             'OPEN_UPDATE_SETTINGS'

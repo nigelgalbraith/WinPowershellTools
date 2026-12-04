@@ -100,6 +100,8 @@
             '1' = 'Enabled'
             '2' = 'Audit mode'
         }
+        'SecurityConfiguration' = $null
+        'BackupDestination' = $null
     }
 
 
@@ -346,10 +348,31 @@
         # CONFIGURATION BACKUP STEPS
         # --------------------------------------------------
 
-        'BACKUP_CONFIGURATION' = @{
-            'Command' = 'Backup-SecurityConfiguration'
+        'GET_CONFIGURATION' = @{
+            'Command' = 'Get-SecurityConfiguration'
             'Args' = @{
                 'Config' = '@config'
+            }
+            'Output' = 'Store'
+            'Result' = 'SecurityConfiguration'
+        }
+        'GET_BACKUP_PATH' = @{
+            'Command' = 'Get-TimestampedFilePath'
+            'Args' = @{
+                'Path' = '@config.BackupPath'
+                'Prefix' = '@config.BackupPrefix'
+                'Extension' = '@config.BackupExtension'
+                'TimestampFormat' = '@config.TimestampFormat'
+            }
+            'Output' = 'Store'
+            'Result' = 'BackupDestination'
+        }
+        'BACKUP_CONFIGURATION' = @{
+            'Command' = 'New-ConfigurationBackup'
+            'Args' = @{
+                'ComputerName' = '@config.ComputerName'
+                'Configuration' = '@config.SecurityConfiguration'
+                'Destination' = '@config.BackupDestination'
             }
             'Output' = 'Host'
         }
@@ -410,16 +433,22 @@
         # --------------------------------------------------
 
         'ENABLE_WINDOWS_SMARTSCREEN' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'ENABLE_WINDOWS_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
         )
         'ENABLE_EDGE_SMARTSCREEN' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'ENABLE_EDGE_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
         )
         'ENABLE_ALL' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'ENABLE_WINDOWS_SMARTSCREEN'
             'ENABLE_EDGE_SMARTSCREEN'
@@ -433,16 +462,22 @@
         # --------------------------------------------------
 
         'DISABLE_WINDOWS_SMARTSCREEN' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'DISABLE_WINDOWS_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
         )
         'DISABLE_EDGE_SMARTSCREEN' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'DISABLE_EDGE_SMARTSCREEN'
             'SHOW_SMARTSCREEN'
         )
         'DISABLE_ALL' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
             'DISABLE_WINDOWS_SMARTSCREEN'
             'DISABLE_EDGE_SMARTSCREEN'
@@ -456,6 +491,8 @@
         # --------------------------------------------------
 
         'BACKUP' = @(
+            'GET_CONFIGURATION'
+            'GET_BACKUP_PATH'
             'BACKUP_CONFIGURATION'
         )
 
