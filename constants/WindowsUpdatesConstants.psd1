@@ -127,108 +127,165 @@
     # ==================================================
 
     'ACTIONS' = @{
+
+        # --------------------------------------------------
+        # STATUS ACTIONS
+        # --------------------------------------------------
+
         '1' = @{
             'Name' = 'View Windows Update status'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW'
         }
         '2' = @{
-            'Name' = 'Enable automatic Windows Updates'
-            'Color' = 'Green'
-            'Confirm' = 'Back up configuration and enable automatic Windows Updates?'
-            'ExecuteState' = 'ENABLE_AUTOMATIC'
-        }
-        '3' = @{
-            'Name' = 'Disable automatic Windows Updates'
-            'Color' = 'Yellow'
-            'Confirm' = 'Back up configuration and disable automatic updates? Updates may require manual installation.'
-            'ExecuteState' = 'DISABLE_AUTOMATIC'
-        }
-        '4' = @{
-            'Name' = 'Enable Windows Update service'
-            'Color' = 'Green'
-            'Confirm' = 'Back up configuration and enable the Windows Update service?'
-            'ExecuteState' = 'ENABLE_SERVICE'
-        }
-        '5' = @{
-            'Name' = 'Start Windows Update service'
-            'Color' = 'Green'
-            'Confirm' = 'Start the Windows Update service?'
-            'ExecuteState' = 'START_SERVICE'
-        }
-        '6' = @{
-            'Name' = 'Stop Windows Update service'
-            'Color' = 'Yellow'
-            'Confirm' = 'Stop the Windows Update service? Do not proceed during an active update installation.'
-            'ExecuteState' = 'STOP_SERVICE'
-        }
-        '7' = @{
-            'Name' = 'Restart Windows Update service'
-            'Color' = 'Green'
-            'Confirm' = 'Restart the Windows Update service? Do not proceed during an active update installation.'
-            'ExecuteState' = 'RESTART_SERVICE'
-        }
-        '8' = @{
-            'Name' = 'Remove legacy Windows Update overrides'
-            'Color' = 'Yellow'
-            'Confirm' = 'Back up and remove legacy update overrides? Only proceed on a computer you manage.'
-            'ExecuteState' = 'REMOVE_OVERRIDES'
-        }
-        '9' = @{
-            'Name' = 'Pause Windows Updates in Settings'
-            'Color' = 'Yellow'
-            'Confirm' = 'Open Windows Settings to temporarily pause updates?'
-            'ExecuteState' = 'PAUSE'
-        }
-        '10' = @{
-            'Name' = 'Enable ALL Windows Update settings'
-            'Color' = 'Green'
-            'Confirm' = 'Back up configuration and restore normal Windows Update operation?'
-            'ExecuteState' = 'ENABLE_ALL'
-        }
-        '11' = @{
-            'Name' = 'Disable ALL automatic Windows Updates'
-            'Color' = 'Red'
-            'Confirm' = 'Back up configuration, disable automatic updates and stop the update service? Do not proceed during an active update installation.'
-            'ExecuteState' = 'DISABLE_ALL'
-        }
-        '12' = @{
             'Name' = 'View Windows build information'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'BUILD'
         }
-        '13' = @{
+        '3' = @{
             'Name' = 'View PowerShell execution policy'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'POLICY'
         }
-        '14' = @{
+
+        # --------------------------------------------------
+        # UPDATE CONFIGURATION ACTIONS
+        # --------------------------------------------------
+
+        '4' = @{
+            'Name' = 'Enable automatic Windows Updates'
+            'Group' = 'UPDATE CONFIGURATION'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and enable automatic Windows Updates?'
+            'ExecuteState' = 'ENABLE_AUTOMATIC'
+        }
+        '5' = @{
+            'Name' = 'Disable automatic Windows Updates'
+            'Group' = 'UPDATE CONFIGURATION'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up configuration and disable automatic updates? Updates may require manual installation.'
+            'ExecuteState' = 'DISABLE_AUTOMATIC'
+        }
+        '6' = @{
+            'Name' = 'Pause Windows Updates in Settings'
+            'Group' = 'UPDATE CONFIGURATION'
+            'Color' = 'Yellow'
+            'Confirm' = 'Open Windows Settings to temporarily pause updates?'
+            'ExecuteState' = 'PAUSE'
+        }
+        '7' = @{
+            'Name' = 'Remove legacy Windows Update overrides'
+            'Group' = 'UPDATE CONFIGURATION'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up and remove legacy update overrides? Only proceed on a computer you manage.'
+            'ExecuteState' = 'REMOVE_OVERRIDES'
+        }
+
+        # --------------------------------------------------
+        # SERVICE ACTIONS
+        # --------------------------------------------------
+
+        '8' = @{
+            'Name' = 'Enable Windows Update service'
+            'Group' = 'SERVICE MANAGEMENT'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and enable the Windows Update service?'
+            'ExecuteState' = 'ENABLE_SERVICE'
+        }
+        '9' = @{
+            'Name' = 'Start Windows Update service'
+            'Group' = 'SERVICE MANAGEMENT'
+            'Color' = 'Green'
+            'Confirm' = 'Start the Windows Update service?'
+            'ExecuteState' = 'START_SERVICE'
+        }
+        '10' = @{
+            'Name' = 'Stop Windows Update service'
+            'Group' = 'SERVICE MANAGEMENT'
+            'Color' = 'Yellow'
+            'Confirm' = 'Stop the Windows Update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'STOP_SERVICE'
+        }
+        '11' = @{
+            'Name' = 'Restart Windows Update service'
+            'Group' = 'SERVICE MANAGEMENT'
+            'Color' = 'Green'
+            'Confirm' = 'Restart the Windows Update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'RESTART_SERVICE'
+        }
+
+        # --------------------------------------------------
+        # CONFIGURATION BACKUP ACTIONS
+        # --------------------------------------------------
+
+        '12' = @{
             'Name' = 'Back up Windows Update configuration'
+            'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Green'
             'Confirm' = $null
             'ExecuteState' = 'BACKUP'
         }
-        '15' = @{
+        '13' = @{
             'Name' = 'Restore Windows Update configuration'
+            'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Yellow'
             'Confirm' = $null
             'ExecuteState' = 'RESTORE'
         }
+
+        # --------------------------------------------------
+        # COMBINED UPDATE ACTIONS
+        # --------------------------------------------------
+
+        '14' = @{
+            'Name' = 'Enable ALL Windows Update settings'
+            'Group' = 'COMBINED OPERATIONS'
+            'Color' = 'Green'
+            'Confirm' = 'Back up configuration and restore normal Windows Update operation?'
+            'ExecuteState' = 'ENABLE_ALL'
+        }
+        '15' = @{
+            'Name' = 'Disable ALL automatic Windows Updates'
+            'Group' = 'COMBINED OPERATIONS'
+            'Color' = 'Red'
+            'Confirm' = 'Back up configuration, disable automatic updates and stop the update service? Do not proceed during an active update installation.'
+            'ExecuteState' = 'DISABLE_ALL'
+        }
+
+        # --------------------------------------------------
+        # SYSTEM SETTINGS ACTIONS
+        # --------------------------------------------------
+
         '16' = @{
             'Name' = 'Open Windows Update settings'
+            'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'SETTINGS'
         }
+
+        # --------------------------------------------------
+        # FILE MANAGEMENT ACTIONS
+        # --------------------------------------------------
+
         '17' = @{
             'Name' = 'Open backup folder'
+            'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'FOLDER'
         }
+
+        # --------------------------------------------------
+        # NAVIGATION ACTIONS
+        # --------------------------------------------------
+
         '0' = @{
             'Name' = 'Return to tool selection'
             'Color' = 'Red'
@@ -236,7 +293,6 @@
             'ExecuteState' = $null
         }
     }
-
 
     # ==================================================
     # REUSABLE PIPELINE STEPS

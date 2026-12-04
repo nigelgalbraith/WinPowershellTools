@@ -15,7 +15,9 @@ function Show-Menu {
         [ConsoleColor]$HeaderColor = 'Cyan',
         [ConsoleColor]$TextColor = 'White',
         [string]$Separator = '=',
-        [bool]$ClearScreen = $true
+        [bool]$ClearScreen = $true,
+        [System.Collections.IDictionary]$Groups,
+        [ConsoleColor]$GroupColor = 'Cyan'
     )
     if ($ClearScreen) {
         Clear-Host
@@ -37,7 +39,22 @@ function Show-Menu {
         }
         Write-Host ''
     }
+    $currentGroup = ''
+    $firstOption = $true
     foreach ($key in $Options.Keys) {
+        $group = ''
+        if ($Groups -and $Groups.Contains($key)) {
+            $group = [string]$Groups[$key]
+        }
+        if ($group -ne $currentGroup) {
+            if (-not $firstOption) {
+                Write-Host ''
+            }
+            if (-not [string]::IsNullOrWhiteSpace($group)) {
+                Write-Host $group -ForegroundColor $GroupColor
+            }
+            $currentGroup = $group
+        }
         $color = $TextColor
         if ($Colors -and $Colors.Contains($key)) {
             $color = [ConsoleColor]$Colors[$key]
@@ -47,6 +64,7 @@ function Show-Menu {
             $indent = ' ' * (([string]$key).Length + 2)
             Write-Host ($indent + $Descriptions[$key]) -ForegroundColor $TextColor
         }
+        $firstOption = $false
     }
     Write-Host ''
     Write-Host $line -ForegroundColor $HeaderColor

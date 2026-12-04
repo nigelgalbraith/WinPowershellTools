@@ -5,7 +5,9 @@
 # ==================================================
 
 function Get-ToolDefinitions {
-    param([string]$Root)
+    param(
+        [string]$Root
+    )
     $path = Join-Path $Root 'constants'
     foreach ($file in (Get-ChildItem -LiteralPath $path -Filter '*Constants.psd1' -File -ErrorAction Stop | Sort-Object Name)) {
         $definition = Import-PowerShellDataFile -LiteralPath $file.FullName -ErrorAction Stop
@@ -104,7 +106,7 @@ function Show-ToolConfigDoc {
     $doc = Read-JsonFile -Path (Join-Path $Root $Definition.CONFIG_DOC)
     Write-Host "Configuration: $($Definition.CONFIG_PATH)" -ForegroundColor Cyan
     foreach ($property in $doc.DESCRIPTION.PSObject.Properties) {
-        Write-Host ("{0}: {1}" -f $property.Name, $property.Value)
+        Write-Host ('{0}: {1}' -f $property.Name, $property.Value)
     }
     Write-Host "`nExample:" -ForegroundColor Cyan
     ConvertTo-Json -InputObject $doc.EXAMPLE -Depth 10 | Out-Host
@@ -186,13 +188,22 @@ function Test-ToolDefinition {
         throw 'Tool must define option 0 as Return.'
     }
     foreach ($key in $Definition.ACTIONS.Keys) {
+        $action = $Definition.ACTIONS[$key]
+        if ($action -isnot [hashtable]) {
+            throw "Invalid action definition: $key"
+        }
+        if ($action.ContainsKey('Group')) {
+            if ($null -ne $action.Group -and $action.Group -isnot [string]) {
+                throw "Invalid menu group for action $key."
+            }
+        }
         if ($key -eq '0') {
             continue
         }
         if ($key -notmatch '^[1-9][0-9]*$') {
             throw "Invalid menu option: $key"
         }
-        $state = $Definition.ACTIONS[$key].ExecuteState
+        $state = $action.ExecuteState
         if (-not $state -or -not $Definition.PIPELINE_STATES.ContainsKey($state)) {
             throw "Missing pipeline for action $key."
         }
@@ -205,7 +216,9 @@ function Test-ToolDefinition {
         $steps += @($Definition.PIPELINE_STEPS.Values)
     }
     foreach ($state in $Definition.PIPELINE_STATES.Keys) {
-        $pipeline = @(Resolve-PipelineSteps -Definition $Definition -State $state)
+        $pipeline = @(Resolve-PipelineSteps `
+            -Definition $Definition `
+            -State $state)
         if ($pipeline.Count -eq 0) {
             throw "Empty pipeline: $state"
         }
@@ -240,14 +253,26 @@ function Invoke-ToolPipeline {
     $ErrorActionPreference = 'Stop'
     foreach ($step in $Steps) {
         $command = $step.Command
-        $arguments = Resolve-ToolArguments -Arguments $step.Args -Config $Config
+        $arguments = Resolve-ToolArguments `
+            -Arguments $step.Args `
+            -Config $Config
         try {
             switch ($step.Output) {
-                'List'    { & $command @arguments | Format-List | Out-Host }
-                'Table'   { & $command @arguments | Format-Table -AutoSize | Out-Host }
-                'Discard' { & $command @arguments | Out-Null }
-                'Host'    { & $command @arguments | Out-Host }
-                default   { throw "Unsupported pipeline output: $($step.Output)" }
+                'List' {
+                    & $command @arguments | Format-List | Out-Host
+                }
+                'Table' {
+                    & $command @arguments | Format-Table -AutoSize | Out-Host
+                }
+                'Discard' {
+                    & $command @arguments | Out-Null
+                }
+                'Host' {
+                    & $command @arguments | Out-Host
+                }
+                default {
+                    throw "Unsupported pipeline output: $($step.Output)"
+                }
             }
         }
         catch {
@@ -272,19 +297,29 @@ function Invoke-ToolMenu {
     )
     $options = [ordered]@{}
     $colors = @{}
+    $groups = @{}
     foreach ($key in ($Definition.ACTIONS.Keys | Where-Object { $_ -ne '0' } | Sort-Object { [int]$_ })) {
-        $options[$key] = $Definition.ACTIONS[$key].Name
-        $colors[$key] = $Definition.ACTIONS[$key].Color
+        $action = $Definition.ACTIONS[$key]
+        $options[$key] = $action.Name
+        $colors[$key] = $action.Color
+        if (-not [string]::IsNullOrWhiteSpace($action.Group)) {
+            $groups[$key] = $action.Group
+        }
     }
     $options['H'] = 'View configuration help'
     $colors['H'] = 'Cyan'
     $options['0'] = $Definition.ACTIONS['0'].Name
     $colors['0'] = $Definition.ACTIONS['0'].Color
+    if (-not [string]::IsNullOrWhiteSpace($Definition.ACTIONS['0'].Group)) {
+        $groups['0'] = $Definition.ACTIONS['0'].Group
+    }
     while ($true) {
         $status = [ordered]@{}
         try {
             $statusCommand = $Definition.STATUS_FN_CONFIG.Command
-            $arguments = Resolve-ToolArguments -Arguments $Definition.STATUS_FN_CONFIG.Args -Config $Config
+            $arguments = Resolve-ToolArguments `
+                -Arguments $Definition.STATUS_FN_CONFIG.Args `
+                -Config $Config
             $status = & $statusCommand @arguments
             if ($status -isnot [System.Collections.IDictionary]) {
                 throw 'Status command must return a dictionary.'
@@ -296,22 +331,34 @@ function Invoke-ToolMenu {
                 'Backup folder' = $Config.BackupPath
             }
         }
-        Show-Menu -Title $Definition.TOOL_TYPE -Width $Config.MenuWidth -Options $options -Colors $colors -Status $status
+        Show-Menu `
+            -Title $Definition.TOOL_TYPE `
+            -Width $Config.MenuWidth `
+            -Options $options `
+            -Colors $colors `
+            -Status $status `
+            -Groups $groups
         $choice = ([string](Read-Host $SelectionPrompt)).Trim()
         if ($choice -eq '0') {
             return
         }
         try {
             if ($choice -eq 'H') {
-                Show-ToolConfigDoc -Root $Root -Definition $Definition
+                Show-ToolConfigDoc `
+                    -Root $Root `
+                    -Definition $Definition
             }
             elseif ($Definition.ACTIONS.ContainsKey($choice)) {
                 $action = $Definition.ACTIONS[$choice]
                 if ($action.Confirm -and -not (Confirm-Operation -Message $action.Confirm -Prompt $Config.ConfirmPrompt -Response $Config.ConfirmResponse)) {
                     continue
                 }
-                $steps = @(Resolve-PipelineSteps -Definition $Definition -State $action.ExecuteState)
-                Invoke-ToolPipeline -Steps $steps -Config $Config
+                $steps = @(Resolve-PipelineSteps `
+                    -Definition $Definition `
+                    -State $action.ExecuteState)
+                Invoke-ToolPipeline `
+                    -Steps $steps `
+                    -Config $Config
             }
             else {
                 Write-Host 'Invalid selection.' -ForegroundColor Yellow
@@ -328,13 +375,17 @@ function Invoke-ToolMenu {
 }
 
 
+# ==================================================
+# MODULE EXPORTS
+# ==================================================
+
 Export-ModuleMember -Function @(
-    'Get-ToolDefinitions',
-    'Read-ToolConfig',
-    'Show-ToolConfigDoc',
-    'Resolve-ToolArguments',
-    'Resolve-PipelineSteps',
-    'Test-ToolDefinition',
-    'Invoke-ToolPipeline',
+    'Get-ToolDefinitions'
+    'Read-ToolConfig'
+    'Show-ToolConfigDoc'
+    'Resolve-ToolArguments'
+    'Resolve-PipelineSteps'
+    'Test-ToolDefinition'
+    'Invoke-ToolPipeline'
     'Invoke-ToolMenu'
 )

@@ -130,72 +130,118 @@
     # ==================================================
 
     'ACTIONS' = @{
+
+        # --------------------------------------------------
+        # STATUS ACTIONS
+        # --------------------------------------------------
+
         '1' = @{
             'Name' = 'View Microsoft Defender status'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'DEFENDER'
         }
         '2' = @{
             'Name' = 'View SmartScreen status'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'SMARTSCREEN'
         }
+
+        # --------------------------------------------------
+        # SMARTSCREEN PROTECTION ACTIONS
+        # --------------------------------------------------
+
         '3' = @{
             'Name' = 'Enable Windows SmartScreen'
+            'Group' = 'SMARTSCREEN PROTECTION'
             'Color' = 'Green'
             'Confirm' = 'Enable Windows SmartScreen?'
             'ExecuteState' = 'ENABLE_WINDOWS_SMARTSCREEN'
         }
         '4' = @{
-            'Name' = 'Enable Edge SmartScreen'
-            'Color' = 'Green'
-            'Confirm' = 'Enable Edge SmartScreen?'
-            'ExecuteState' = 'ENABLE_EDGE_SMARTSCREEN'
-        }
-        '5' = @{
-            'Name' = 'Enable ALL SmartScreen protections'
-            'Color' = 'Green'
-            'Confirm' = 'Back up current settings and enable all SmartScreen protections?'
-            'ExecuteState' = 'ENABLE_ALL'
-        }
-        '6' = @{
             'Name' = 'Disable Windows SmartScreen'
+            'Group' = 'SMARTSCREEN PROTECTION'
             'Color' = 'Red'
             'Confirm' = 'Disable Windows SmartScreen?'
             'ExecuteState' = 'DISABLE_WINDOWS_SMARTSCREEN'
         }
-        '7' = @{
+        '5' = @{
+            'Name' = 'Enable Edge SmartScreen'
+            'Group' = 'SMARTSCREEN PROTECTION'
+            'Color' = 'Green'
+            'Confirm' = 'Enable Edge SmartScreen?'
+            'ExecuteState' = 'ENABLE_EDGE_SMARTSCREEN'
+        }
+        '6' = @{
             'Name' = 'Disable Edge SmartScreen'
+            'Group' = 'SMARTSCREEN PROTECTION'
             'Color' = 'Red'
             'Confirm' = 'Disable Edge SmartScreen?'
             'ExecuteState' = 'DISABLE_EDGE_SMARTSCREEN'
         }
-        '8' = @{
-            'Name' = 'Disable ALL SmartScreen protections'
-            'Color' = 'Red'
-            'Confirm' = 'Back up current settings and disable all SmartScreen protections?'
-            'ExecuteState' = 'DISABLE_ALL'
-        }
-        '9' = @{
-            'Name' = 'Manage Windows Security protections (incl. Smart App Control)'
-            'Color' = 'Yellow'
-            'Confirm' = $null
-            'ExecuteState' = 'SETTINGS'
-        }
-        '10' = @{
+
+        # --------------------------------------------------
+        # CONFIGURATION BACKUP ACTIONS
+        # --------------------------------------------------
+
+        '7' = @{
             'Name' = 'Back up security configuration'
+            'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'BACKUP'
         }
+
+        # --------------------------------------------------
+        # COMBINED PROTECTION ACTIONS
+        # --------------------------------------------------
+
+        '8' = @{
+            'Name' = 'Enable ALL SmartScreen protections'
+            'Group' = 'COMBINED OPERATIONS'
+            'Color' = 'Green'
+            'Confirm' = 'Back up current settings and enable all SmartScreen protections?'
+            'ExecuteState' = 'ENABLE_ALL'
+        }
+        '9' = @{
+            'Name' = 'Disable ALL SmartScreen protections'
+            'Group' = 'COMBINED OPERATIONS'
+            'Color' = 'Red'
+            'Confirm' = 'Back up current settings and disable all SmartScreen protections?'
+            'ExecuteState' = 'DISABLE_ALL'
+        }
+
+        # --------------------------------------------------
+        # SYSTEM SETTINGS ACTIONS
+        # --------------------------------------------------
+
+        '10' = @{
+            'Name' = 'Manage Windows Security protections (incl. Smart App Control)'
+            'Group' = 'GENERAL OPERATIONS'
+            'Color' = 'Yellow'
+            'Confirm' = $null
+            'ExecuteState' = 'SETTINGS'
+        }
+
+        # --------------------------------------------------
+        # FILE MANAGEMENT ACTIONS
+        # --------------------------------------------------
+
         '11' = @{
             'Name' = 'Open backup folder'
+            'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'FOLDER'
         }
+
+        # --------------------------------------------------
+        # NAVIGATION ACTIONS
+        # --------------------------------------------------
+
         '0' = @{
             'Name' = 'Return to tool selection'
             'Color' = 'Red'

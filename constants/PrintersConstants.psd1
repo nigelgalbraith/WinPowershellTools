@@ -99,120 +99,179 @@
     # ==================================================
 
     'ACTIONS' = @{
+
+        # --------------------------------------------------
+        # STATUS ACTIONS
+        # --------------------------------------------------
+
         '1' = @{
             'Name' = 'View Print Spooler status'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW'
         }
         '2' = @{
             'Name' = 'View installed printers'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW_PRINTERS'
         }
         '3' = @{
             'Name' = 'View installed printer drivers'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW_DRIVERS'
         }
         '4' = @{
             'Name' = 'View pending print jobs'
+            'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'VIEW_JOBS'
         }
+
+        # --------------------------------------------------
+        # SERVICE ACTIONS
+        # --------------------------------------------------
+
         '5' = @{
             'Name' = 'Enable Print Spooler'
+            'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Enable and start the Print Spooler?'
             'ExecuteState' = 'ENABLE'
         }
         '6' = @{
             'Name' = 'Disable Print Spooler'
+            'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Yellow'
             'Confirm' = 'Stop and disable the Print Spooler?'
             'ExecuteState' = 'DISABLE'
         }
         '7' = @{
             'Name' = 'Start Print Spooler'
+            'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Start the Print Spooler?'
             'ExecuteState' = 'START'
         }
         '8' = @{
             'Name' = 'Stop Print Spooler'
+            'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Yellow'
             'Confirm' = 'Stop the Print Spooler?'
             'ExecuteState' = 'STOP'
         }
         '9' = @{
             'Name' = 'Restart Print Spooler'
+            'Group' = 'SERVICE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Restart the Print Spooler?'
             'ExecuteState' = 'RESTART'
         }
+
+        # --------------------------------------------------
+        # PRINT QUEUE ACTIONS
+        # --------------------------------------------------
+
         '10' = @{
             'Name' = 'Back up print queue'
+            'Group' = 'PRINT QUEUE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = 'Back up the current print queue?'
             'ExecuteState' = 'BACKUP_QUEUE'
         }
         '11' = @{
-            'Name' = 'Clear print queue'
-            'Color' = 'Yellow'
-            'Confirm' = 'Back up and clear all pending print jobs?'
-            'ExecuteState' = 'CLEAR_QUEUE'
-        }
-        '12' = @{
             'Name' = 'Restore print queue'
+            'Group' = 'PRINT QUEUE MANAGEMENT'
             'Color' = 'Green'
             'Confirm' = $null
             'ExecuteState' = 'RESTORE_QUEUE'
         }
+        '12' = @{
+            'Name' = 'Clear print queue'
+            'Group' = 'PRINT QUEUE MANAGEMENT'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up and clear all pending print jobs?'
+            'ExecuteState' = 'CLEAR_QUEUE'
+        }
+
+        # --------------------------------------------------
+        # CONFIGURATION BACKUP ACTIONS
+        # --------------------------------------------------
+
         '13' = @{
-            'Name' = 'Remove all printers'
-            'Color' = 'Red'
-            'Confirm' = 'Back up the printer configuration and remove all installed printers?'
-            'ExecuteState' = 'REMOVE_PRINTERS'
-        }
-        '14' = @{
-            'Name' = 'Remove unused printer drivers'
-            'Color' = 'Yellow'
-            'Confirm' = 'Back up the printer configuration and remove unused printer drivers?'
-            'ExecuteState' = 'REMOVE_DRIVERS'
-        }
-        '15' = @{
-            'Name' = 'Run All - Reset Printing System'
-            'Color' = 'Yellow'
-            'Confirm' = 'Back up and clear pending jobs, enable and start the Print Spooler?'
-            'ExecuteState' = 'RESET_SYSTEM'
-        }
-        '16' = @{
-            'Name' = 'Full Printer Reset - Remove Printers and Drivers'
-            'Color' = 'Red'
-            'Confirm' = 'Back up the printing system and remove installed printers, pending jobs and removable drivers?'
-            'ExecuteState' = 'FULL_RESET'
-        }
-        '17' = @{
             'Name' = 'Back up printer configuration'
+            'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Green'
             'Confirm' = 'Back up installed printers, drivers and ports?'
             'ExecuteState' = 'BACKUP_CONFIGURATION'
         }
-        '18' = @{
+        '14' = @{
             'Name' = 'Restore printer configuration'
+            'Group' = 'CONFIGURATION BACKUP'
             'Color' = 'Green'
             'Confirm' = $null
             'ExecuteState' = 'RESTORE_CONFIGURATION'
         }
+
+        # --------------------------------------------------
+        # PRINTER MANAGEMENT ACTIONS
+        # --------------------------------------------------
+
+        '15' = @{
+            'Name' = 'Remove all printers'
+            'Group' = 'PRINTER MANAGEMENT'
+            'Color' = 'Red'
+            'Confirm' = 'Back up the printer configuration and remove all installed printers?'
+            'ExecuteState' = 'REMOVE_PRINTERS'
+        }
+        '16' = @{
+            'Name' = 'Remove unused printer drivers'
+            'Group' = 'PRINTER MANAGEMENT'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up the printer configuration and remove unused printer drivers?'
+            'ExecuteState' = 'REMOVE_DRIVERS'
+        }
+
+        # --------------------------------------------------
+        # COMBINED RESET ACTIONS
+        # --------------------------------------------------
+
+        '17' = @{
+            'Name' = 'Run All - Reset Printing System'
+            'Group' = 'COMBINED OPERATIONS'
+            'Color' = 'Yellow'
+            'Confirm' = 'Back up and clear pending jobs, enable and start the Print Spooler?'
+            'ExecuteState' = 'RESET_SYSTEM'
+        }
+        '18' = @{
+            'Name' = 'Full Printer Reset - Remove Printers and Drivers'
+            'Group' = 'COMBINED OPERATIONS'
+            'Color' = 'Red'
+            'Confirm' = 'Back up the printing system and remove installed printers, pending jobs and removable drivers?'
+            'ExecuteState' = 'FULL_RESET'
+        }
+
+        # --------------------------------------------------
+        # FILE MANAGEMENT ACTIONS
+        # --------------------------------------------------
+
         '19' = @{
             'Name' = 'Open backup folder'
+            'Group' = 'GENERAL OPERATIONS'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'FOLDER'
         }
+
+        # --------------------------------------------------
+        # NAVIGATION ACTIONS
+        # --------------------------------------------------
+
         '0' = @{
             'Name' = 'Return to tool selection'
             'Color' = 'Red'
