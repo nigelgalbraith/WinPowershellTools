@@ -166,12 +166,26 @@
                 'AllLabel' = 'ALL applications'
             }
         }
+        '6' = @{
+            'Name' = 'Open download folder'
+            'Group' = 'DOWNLOAD APPLICATIONS'
+            'Color' = 'White'
+            'Confirm' = $null
+            'ExecuteState' = 'FOLDER'
+        }
 
         # --------------------------------------------------
         # INSTALLATION ACTIONS
         # --------------------------------------------------
 
-        '6' = @{
+        '7' = @{
+            'Name' = 'Generate software list'
+            'Group' = 'INSTALL APPLICATIONS'
+            'Color' = 'Green'
+            'Confirm' = $null
+            'ExecuteState' = 'GENERATE_SOFTWARE_LIST'
+        }
+        '8' = @{
             'Name' = 'Install applications'
             'Group' = 'INSTALL APPLICATIONS'
             'Color' = 'Green'
@@ -186,25 +200,6 @@
                 'ConfigKey' = 'SelectedApplications'
                 'AllLabel' = 'ALL applications'
             }
-        }
-
-        # --------------------------------------------------
-        # GENERAL OPERATIONS
-        # --------------------------------------------------
-
-        '7' = @{
-            'Name' = 'Open download folder'
-            'Group' = 'GENERAL OPERATIONS'
-            'Color' = 'White'
-            'Confirm' = $null
-            'ExecuteState' = 'FOLDER'
-        }
-        '8' = @{
-            'Name' = 'Generate software list'
-            'Group' = 'GENERAL OPERATIONS'
-            'Color' = 'Green'
-            'Confirm' = $null
-            'ExecuteState' = 'GENERATE_SOFTWARE_LIST'
         }
 
         # --------------------------------------------------
@@ -282,11 +277,26 @@
             'Output' = 'Store'
             'Result' = 'OperationResults'
         }
+        'OPEN_DOWNLOAD_FOLDER' = @{
+            'Command' = 'Invoke-Item'
+            'Args' = @{
+                'LiteralPath' = '@config.DownloadPath'
+            }
+            'Output' = 'Host'
+        }
 
         # --------------------------------------------------
         # INSTALLATION STEPS
         # --------------------------------------------------
 
+        'OPEN_SOFTWARE_LIST_GENERATOR' = @{
+            'Command' = 'Start-Process'
+            'Args' = @{
+                'FilePath' = '@config.SoftwareListGenerator'
+                'Wait' = $true
+            }
+            'Output' = 'Discard'
+        }
         'INSTALL_APPLICATIONS' = @{
             'Command' = 'Install-Applications'
             'Args' = @{
@@ -310,26 +320,6 @@
                 'InputObject' = '@config.OperationResults'
             }
             'Output' = 'Table'
-        }
-
-        # --------------------------------------------------
-        # GENERAL OPERATION STEPS
-        # --------------------------------------------------
-
-        'OPEN_DOWNLOAD_FOLDER' = @{
-            'Command' = 'Invoke-Item'
-            'Args' = @{
-                'LiteralPath' = '@config.DownloadPath'
-            }
-            'Output' = 'Host'
-        }
-        'OPEN_SOFTWARE_LIST_GENERATOR' = @{
-            'Command' = 'Start-Process'
-            'Args' = @{
-                'FilePath' = '@config.SoftwareListGenerator'
-                'Wait' = $true
-            }
-            'Output' = 'Discard'
         }
     }
 
@@ -371,25 +361,20 @@
             'DOWNLOAD_APPLICATIONS'
             'SHOW_OPERATION_RESULTS'
         )
+        'FOLDER' = @(
+            'OPEN_DOWNLOAD_FOLDER'
+        )
 
         # --------------------------------------------------
         # INSTALLATION PIPELINES
         # --------------------------------------------------
 
+        'GENERATE_SOFTWARE_LIST' = @(
+            'OPEN_SOFTWARE_LIST_GENERATOR'
+        )
         'INSTALL' = @(
             'INSTALL_APPLICATIONS'
             'SHOW_OPERATION_RESULTS'
-        )
-
-        # --------------------------------------------------
-        # GENERAL OPERATION PIPELINES
-        # --------------------------------------------------
-
-        'FOLDER' = @(
-            'OPEN_DOWNLOAD_FOLDER'
-        )
-        'GENERATE_SOFTWARE_LIST' = @(
-            'OPEN_SOFTWARE_LIST_GENERATOR'
         )
     }
 }
