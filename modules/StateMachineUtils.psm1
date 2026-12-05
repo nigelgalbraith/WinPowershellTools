@@ -1,4 +1,3 @@
-
 #requires -Version 5.1
 
 # ==================================================
@@ -72,6 +71,26 @@ function Read-ToolConfig {
                     Assert-Directory -Path $value
                 }
             }
+            'FilePath' {
+                if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value)) {
+                    throw "general.$key must be a non-empty file path."
+                }
+                $value = [Environment]::ExpandEnvironmentVariables($value)
+                if ($value -match '%[^%]+%') {
+                    throw "Unresolved environment variable: general.$key"
+                }
+                if ($value -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)') {
+                    if ([System.IO.Path]::IsPathRooted($value)) {
+                        throw "Invalid filesystem path: general.$key"
+                    }
+                    $value = Join-Path $Root $value
+                }
+                $value = Get-FullFileSystemPath -Path $value
+                Assert-SafePath -Path $value -AllowMissing $false
+                if (-not (Test-Path -LiteralPath $value -PathType Leaf -ErrorAction Stop)) {
+                    throw "File does not exist: $value"
+                }
+            }
             'FolderName' {
                 if ($value -isnot [string]) {
                     throw "general.$key must be a string."
@@ -83,6 +102,11 @@ function Read-ToolConfig {
                     throw "general.$key must be an integer between $($rule.Minimum) and $($rule.Maximum)."
                 }
             }
+            'Boolean' {
+                if ($value -isnot [bool]) {
+                    throw "general.$key must be true or false."
+                }
+            }
             default {
                 throw "Unsupported validation type: $($rule.Type)"
             }
@@ -90,10 +114,47 @@ function Read-ToolConfig {
         $config[$rule.Target] = $value
     }
     $config.ComputerName = $ComputerName
-    $config.BackupPath = Join-Path $config.BackupLocation $config.BackupFolder
-    Assert-SafePath -Path $config.BackupPath -AllowMissing $true
-    if (Test-Path -LiteralPath $config.BackupPath -ErrorAction Stop) {
-        Assert-Directory -Path $config.BackupPath
+    if ($Definition.ContainsKey('DERIVED_PATHS')) {
+        if ($Definition.DERIVED_PATHS -isnot [hashtable]) {
+            throw 'DERIVED_PATHS must be a hashtable.'
+        }
+        $paths = @{}
+        foreach ($key in $Definition.DERIVED_PATHS.Keys) {
+            $rule = $Definition.DERIVED_PATHS[$key]
+            if ($rule -isnot [hashtable]) {
+                throw "Invalid derived path definition: $key"
+            }
+            if ($config.ContainsKey($key)) {
+                throw "Derived path conflicts with existing configuration key: $key"
+            }
+            foreach ($field in @('Location', 'Folder')) {
+                $reference = $rule[$field]
+                if ($reference -isnot [string] -or [string]::IsNullOrWhiteSpace($reference)) {
+                    throw "Invalid derived path field: $key.$field"
+                }
+                if (-not $config.ContainsKey($reference)) {
+                    throw "Unknown derived path configuration reference: $reference"
+                }
+                if ($config[$reference] -isnot [string] -or [string]::IsNullOrWhiteSpace($config[$reference])) {
+                    throw "Invalid derived path configuration value: $reference"
+                }
+            }
+            $location = $config[$rule.Location]
+            $folder = $config[$rule.Folder]
+            if ($location -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)') {
+                throw "Derived path location must be an absolute filesystem path: $key"
+            }
+            Assert-SafeFileName -Name $folder
+            $path = Get-FullFileSystemPath -Path (Join-Path $location $folder)
+            Assert-SafePath -Path $path -AllowMissing $true
+            if (Test-Path -LiteralPath $path -ErrorAction Stop) {
+                Assert-Directory -Path $path
+            }
+            $paths[$key] = $path
+        }
+        foreach ($key in $paths.Keys) {
+            $config[$key] = $paths[$key]
+        }
     }
     return $config
 }
@@ -529,8 +590,7 @@ function Get-ToolStatus {
     }
     catch {
         return [ordered]@{
-            'Status error'  = $_.Exception.Message
-            'Backup folder' = $Config.BackupPath
+            'Status error' = $_.Exception.Message
         }
     }
 }

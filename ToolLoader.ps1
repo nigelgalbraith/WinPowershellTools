@@ -1,4 +1,3 @@
-
 #requires -Version 5.1
 
 param(
@@ -199,7 +198,11 @@ function Test-LoaderConfiguration {
         $Context.State = [State]::TOOL_SELECTION
         return
     }
-    Initialize-Directory -Path $Context.Config.BackupPath
+    if ($Context.Definition.ContainsKey('DERIVED_PATHS')) {
+        foreach ($key in $Context.Definition.DERIVED_PATHS.Keys) {
+            Initialize-Directory -Path $Context.Config[$key]
+        }
+    }
     $Context.State = [State]::BUILD_ACTIONS
 }
 

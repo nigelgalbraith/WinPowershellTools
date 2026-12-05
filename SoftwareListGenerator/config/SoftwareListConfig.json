@@ -1,0 +1,55 @@
+{
+    "catalogue": {
+        "url": "https://raw.githubusercontent.com/svrooij/winget-pkgs-index/main/index.v2.csv",
+        "cache_location": "%LOCALAPPDATA%\\WinGetSoftwareList",
+        "cache_file": "Catalogue.csv",
+        "timeout": 90
+    },
+    "software_list": {
+        "location": "..\\settings",
+        "filename": "SoftwareList.txt"
+    },
+    "window": {
+        "title": "WinGet Software List Generator",
+        "width": 1250,
+        "height": 800,
+        "minimum_width": 900,
+        "minimum_height": 500,
+        "start_position": "CenterScreen"
+    },
+    "fonts": {
+        "family": "Segoe UI",
+        "normal_size": 10,
+        "heading_size": 12,
+        "heading_style": "Bold"
+    },
+    "colours": {
+        "background": "#F0F0F0",
+        "foreground": "#202020",
+        "list_background": "#FFFFFF",
+        "list_foreground": "#202020",
+        "button_background": "#E0E0E0",
+        "button_foreground": "#202020",
+        "success": "#008000",
+        "warning": "#B8860B",
+        "error": "#C00000"
+    },
+    "layout": {
+        "padding": 12,
+        "spacing": 8,
+        "search_height_percent": 8,
+        "content_height_percent": 80,
+        "actions_height_percent": 8,
+        "status_height_percent": 4,
+        "catalogue_width_percent": 70,
+        "selected_width_percent": 30,
+        "columns": {
+            "name_width_percent": 45,
+            "id_width_percent": 40,
+            "version_width_percent": 15
+        }
+    },
+    "search": {
+        "delay_ms": 300
+    }
+}
