@@ -108,7 +108,11 @@ function Save-CatalogueCache {
     try {
         [System.IO.File]::Copy($Source, $temporaryFile)
         if ([System.IO.File]::Exists($Destination)) {
-            [System.IO.File]::Replace($temporaryFile, $Destination, $null)
+            [System.IO.File]::Replace(
+                $temporaryFile,
+                $Destination,
+                [System.Management.Automation.Language.NullString]::Value
+            )
         }
         else {
             [System.IO.File]::Move($temporaryFile, $Destination)

@@ -1,27 +1,105 @@
 #requires -Version 5.1
 
 # ==================================================
-# LAYOUT CONTROLS
+# FONT CONSTRUCTION
+# ==================================================
+
+function New-GuiFonts {
+    param(
+        [Parameter(Mandatory)]
+        [PSCustomObject]$Settings
+    )
+    return @{
+        Normal = New-Object System.Drawing.Font(
+            $Settings.family,
+            [float]$Settings.normal_size
+        )
+        Heading = New-Object System.Drawing.Font(
+            $Settings.family,
+            [float]$Settings.heading_size,
+            [System.Drawing.FontStyle]$Settings.heading_style
+        )
+    }
+}
+
+
+# ==================================================
+# COLOUR CONVERSION
+# ==================================================
+
+function ConvertTo-GuiColours {
+    param(
+        [Parameter(Mandatory)]
+        [PSCustomObject]$Settings
+    )
+    $colours = @{}
+    foreach ($property in $Settings.PSObject.Properties) {
+        $colours[$property.Name] = [System.Drawing.ColorTranslator]::FromHtml(
+            [string]$property.Value
+        )
+    }
+    return $colours
+}
+
+
+# ==================================================
+# WINDOW CONSTRUCTION
+# ==================================================
+
+function New-GuiForm {
+    param(
+        [Parameter(Mandatory)]
+        [PSCustomObject]$Settings,
+        [Parameter(Mandatory)]
+        [System.Drawing.Font]$Font,
+        [Parameter(Mandatory)]
+        [System.Drawing.Color]$Background,
+        [Parameter(Mandatory)]
+        [System.Drawing.Color]$Foreground
+    )
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = $Settings.title
+    $form.Size = New-Object System.Drawing.Size(
+        [int]$Settings.width,
+        [int]$Settings.height
+    )
+    $form.MinimumSize = New-Object System.Drawing.Size(
+        [int]$Settings.minimum_width,
+        [int]$Settings.minimum_height
+    )
+    $form.StartPosition = $Settings.start_position
+    $form.AutoScaleMode = 'Font'
+    $form.Font = $Font
+    $form.BackColor = $Background
+    $form.ForeColor = $Foreground
+    return $form
+}
+
+
+# ==================================================
+# TABLE LAYOUT CONSTRUCTION
 # ==================================================
 
 function New-GuiLayout {
     param(
-        [float[]]$RowPercentages,
+        [Parameter(Mandatory)]
+        [object[]]$Rows,
+        [Parameter(Mandatory)]
         [float[]]$ColumnPercentages,
-        [int]$Padding,
-        [int]$Spacing
+        [int]$Padding = 0,
+        [int]$Spacing = 0
     )
     $layout = New-Object System.Windows.Forms.TableLayoutPanel
     $layout.Dock = 'Fill'
-    $layout.RowCount = $RowPercentages.Count
+    $layout.RowCount = $Rows.Count
     $layout.ColumnCount = $ColumnPercentages.Count
     $layout.Padding = New-Object System.Windows.Forms.Padding($Padding)
     $layout.Margin = New-Object System.Windows.Forms.Padding($Spacing)
     $layout.GrowStyle = 'FixedSize'
-    foreach ($percentage in $RowPercentages) {
+    foreach ($row in $Rows) {
         $style = New-Object System.Windows.Forms.RowStyle
-        $style.SizeType = 'Percent'
-        $style.Height = $percentage
+        $style.SizeType = [System.Windows.Forms.SizeType]$row.Type
+        $style.Height = [float]$row.Height
         [void]$layout.RowStyles.Add($style)
     }
     foreach ($percentage in $ColumnPercentages) {
@@ -30,40 +108,48 @@ function New-GuiLayout {
         $style.Width = $percentage
         [void]$layout.ColumnStyles.Add($style)
     }
-    return $layout
+    return ,$layout
 }
 
 
+# ==================================================
+# FLOW LAYOUT CONSTRUCTION
+# ==================================================
+
 function New-GuiFlowPanel {
     param(
-        [int]$Spacing
+        [int]$Spacing = 0
     )
     $panel = New-Object System.Windows.Forms.FlowLayoutPanel
     $panel.Dock = 'Fill'
     $panel.FlowDirection = 'LeftToRight'
-    $panel.WrapContents = $true
-    $panel.AutoScroll = $true
+    $panel.WrapContents = $false
+    $panel.AutoScroll = $false
     $panel.Margin = New-Object System.Windows.Forms.Padding($Spacing)
-    return $panel
+    return ,$panel
 }
 
 
 # ==================================================
-# BASIC CONTROLS
+# LABEL CONSTRUCTION
 # ==================================================
 
 function New-GuiLabel {
     param(
+        [AllowEmptyString()]
         [string]$Text,
+        [Parameter(Mandatory)]
         [System.Drawing.Font]$Font,
+        [Parameter(Mandatory)]
         [System.Drawing.Color]$Foreground,
-        [int]$Spacing
+        [int]$Spacing = 0
     )
     $label = New-Object System.Windows.Forms.Label
     $label.Text = $Text
     $label.Font = $Font
     $label.ForeColor = $Foreground
-    $label.AutoSize = $true
+    $label.AutoSize = $false
+    $label.AutoEllipsis = $true
     $label.Dock = 'Fill'
     $label.TextAlign = 'MiddleLeft'
     $label.Margin = New-Object System.Windows.Forms.Padding($Spacing)
@@ -71,12 +157,25 @@ function New-GuiLabel {
 }
 
 
+# ==================================================
+# BUTTON CONSTRUCTION
+# ==================================================
+
 function New-GuiButton {
     param(
+        [Parameter(Mandatory)]
         [string]$Text,
+        [Parameter(Mandatory)]
         [System.Drawing.Font]$Font,
+        [Parameter(Mandatory)]
         [System.Drawing.Color]$Background,
+        [Parameter(Mandatory)]
         [System.Drawing.Color]$Foreground,
+        [Parameter(Mandatory)]
+        [int]$Height,
+        [Parameter(Mandatory)]
+        [int]$Padding,
+        [Parameter(Mandatory)]
         [int]$Spacing
     )
     $button = New-Object System.Windows.Forms.Button
@@ -84,213 +183,189 @@ function New-GuiButton {
     $button.Font = $Font
     $button.BackColor = $Background
     $button.ForeColor = $Foreground
-    $button.AutoSize = $true
-    $button.AutoSizeMode = 'GrowAndShrink'
+    $button.AutoSize = $false
     $button.UseVisualStyleBackColor = $false
-    $button.FlatStyle = 'Flat'
+    $button.FlatStyle = 'Standard'
+    $button.TextAlign = 'MiddleCenter'
     $button.Margin = New-Object System.Windows.Forms.Padding($Spacing)
-    $button.Padding = New-Object System.Windows.Forms.Padding($Spacing)
+    $button.Padding = New-Object System.Windows.Forms.Padding($Padding, 0, $Padding, 0)
+    $preferred = $button.GetPreferredSize(
+        [System.Drawing.Size]::Empty
+    )
+    $button.Size = New-Object System.Drawing.Size(
+        $preferred.Width,
+        $Height
+    )
     return $button
 }
 
 
 # ==================================================
-# MAIN WINDOW
+# TEXT BOX CONSTRUCTION
 # ==================================================
 
-function New-SoftwareListWindow {
+function New-GuiTextBox {
     param(
         [Parameter(Mandatory)]
-        [PSCustomObject]$Config,
+        [System.Drawing.Font]$Font,
         [Parameter(Mandatory)]
-        [hashtable]$Labels,
+        [System.Drawing.Color]$Background,
         [Parameter(Mandatory)]
-        [hashtable]$Buttons
+        [System.Drawing.Color]$Foreground,
+        [Parameter(Mandatory)]
+        [int]$Spacing
     )
-    $spacing = [int]$Config.layout.spacing
-    $padding = [int]$Config.layout.padding
-    $fonts = @{
-        Normal = New-Object System.Drawing.Font(
-            $Config.fonts.family,
-            [float]$Config.fonts.normal_size
-        )
-        Heading = New-Object System.Drawing.Font(
-            $Config.fonts.family,
-            [float]$Config.fonts.heading_size,
-            [System.Drawing.FontStyle]$Config.fonts.heading_style
-        )
-    }
-    $colours = @{}
-    foreach ($property in $Config.colours.PSObject.Properties) {
-        $colours[$property.Name] = [System.Drawing.ColorTranslator]::FromHtml(
-            $property.Value
-        )
-    }
-    $form = New-Object System.Windows.Forms.Form
-    $form.Text = $Config.window.title
-    $form.Size = New-Object System.Drawing.Size(
-        [int]$Config.window.width,
-        [int]$Config.window.height
+    $textBox = New-Object System.Windows.Forms.TextBox
+    $textBox.Anchor = 'Left, Right'
+    $textBox.Font = $Font
+    $textBox.BackColor = $Background
+    $textBox.ForeColor = $Foreground
+    $textBox.Margin = New-Object System.Windows.Forms.Padding($Spacing)
+    return $textBox
+}
+
+
+# ==================================================
+# CHECK BOX CONSTRUCTION
+# ==================================================
+
+function New-GuiCheckBox {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Text,
+        [Parameter(Mandatory)]
+        [System.Drawing.Font]$Font,
+        [Parameter(Mandatory)]
+        [System.Drawing.Color]$Foreground,
+        [Parameter(Mandatory)]
+        [int]$Height,
+        [Parameter(Mandatory)]
+        [int]$Spacing
     )
-    $form.MinimumSize = New-Object System.Drawing.Size(
-        [int]$Config.window.minimum_width,
-        [int]$Config.window.minimum_height
+    $checkBox = New-Object System.Windows.Forms.CheckBox
+    $checkBox.Text = $Text
+    $checkBox.Font = $Font
+    $checkBox.ForeColor = $Foreground
+    $checkBox.AutoSize = $false
+    $checkBox.TextAlign = 'MiddleLeft'
+    $checkBox.CheckAlign = 'MiddleLeft'
+    $checkBox.Margin = New-Object System.Windows.Forms.Padding($Spacing)
+    $preferred = $checkBox.GetPreferredSize(
+        [System.Drawing.Size]::Empty
     )
-    $form.StartPosition = $Config.window.start_position
-    $form.AutoScaleMode = 'Font'
-    $form.Font = $fonts.Normal
-    $form.BackColor = $colours.background
-    $form.ForeColor = $colours.foreground
-    $mainLayout = New-GuiLayout `
-        -RowPercentages @(
-            $Config.layout.search_height_percent
-            $Config.layout.content_height_percent
-            $Config.layout.actions_height_percent
-            $Config.layout.status_height_percent
-        ) `
-        -ColumnPercentages @(100) `
-        -Padding $padding `
-        -Spacing 0
-    $searchLayout = New-GuiLayout `
-        -RowPercentages @(100) `
-        -ColumnPercentages @(65, 35) `
-        -Padding 0 `
-        -Spacing $spacing
-    $searchBox = New-Object System.Windows.Forms.TextBox
-    $searchBox.Dock = 'Fill'
-    $searchBox.Font = $fonts.Normal
-    $searchBox.BackColor = $colours.list_background
-    $searchBox.ForeColor = $colours.list_foreground
-    $searchBox.Margin = New-Object System.Windows.Forms.Padding($spacing)
-    $searchActions = New-GuiFlowPanel -Spacing 0
-    $refreshButton = New-GuiButton `
-        -Text $Buttons.Refresh `
-        -Font $fonts.Normal `
-        -Background $colours.button_background `
-        -Foreground $colours.button_foreground `
-        -Spacing $spacing
-    $clearSearchButton = New-GuiButton `
-        -Text $Buttons.ClearSearch `
-        -Font $fonts.Normal `
-        -Background $colours.button_background `
-        -Foreground $colours.button_foreground `
-        -Spacing $spacing
-    $selectedOnly = New-Object System.Windows.Forms.CheckBox
-    $selectedOnly.Text = $Labels.SelectedOnly
-    $selectedOnly.Font = $fonts.Normal
-    $selectedOnly.ForeColor = $colours.foreground
-    $selectedOnly.AutoSize = $true
-    $selectedOnly.Margin = New-Object System.Windows.Forms.Padding($spacing)
-    $searchActions.Controls.AddRange(@(
-        $refreshButton
-        $clearSearchButton
-        $selectedOnly
-    ))
-    $searchLayout.Controls.Add($searchBox, 0, 0)
-    $searchLayout.Controls.Add($searchActions, 1, 0)
-    $contentLayout = New-GuiLayout `
-        -RowPercentages @(100) `
-        -ColumnPercentages @(
-            $Config.layout.catalogue_width_percent
-            $Config.layout.selected_width_percent
-        ) `
-        -Padding 0 `
-        -Spacing 0
-    $catalogueLayout = New-GuiLayout `
-        -RowPercentages @(6, 94) `
-        -ColumnPercentages @(100) `
-        -Padding 0 `
-        -Spacing $spacing
-    $catalogueLabel = New-GuiLabel `
-        -Text $Labels.Catalogue `
-        -Font $fonts.Heading `
-        -Foreground $colours.foreground `
-        -Spacing $spacing
-    $applicationList = New-Object System.Windows.Forms.ListView
-    $applicationList.Dock = 'Fill'
-    $applicationList.View = 'Details'
-    $applicationList.CheckBoxes = $true
-    $applicationList.FullRowSelect = $true
-    $applicationList.GridLines = $true
-    $applicationList.HideSelection = $false
-    $applicationList.Font = $fonts.Normal
-    $applicationList.BackColor = $colours.list_background
-    $applicationList.ForeColor = $colours.list_foreground
-    $applicationList.Margin = New-Object System.Windows.Forms.Padding($spacing)
-    [void]$applicationList.Columns.Add($Labels.ApplicationName)
-    [void]$applicationList.Columns.Add($Labels.PackageId)
-    [void]$applicationList.Columns.Add($Labels.Version)
-    $catalogueLayout.Controls.Add($catalogueLabel, 0, 0)
-    $catalogueLayout.Controls.Add($applicationList, 0, 1)
-    $selectedLayout = New-GuiLayout `
-        -RowPercentages @(6, 94) `
-        -ColumnPercentages @(100) `
-        -Padding 0 `
-        -Spacing $spacing
-    $selectedLabel = New-GuiLabel `
-        -Text $Labels.Selected `
-        -Font $fonts.Heading `
-        -Foreground $colours.foreground `
-        -Spacing $spacing
-    $selectedList = New-Object System.Windows.Forms.ListBox
-    $selectedList.Dock = 'Fill'
-    $selectedList.Font = $fonts.Normal
-    $selectedList.BackColor = $colours.list_background
-    $selectedList.ForeColor = $colours.list_foreground
-    $selectedList.SelectionMode = 'MultiExtended'
-    $selectedList.HorizontalScrollbar = $true
-    $selectedList.IntegralHeight = $false
-    $selectedList.Margin = New-Object System.Windows.Forms.Padding($spacing)
-    $selectedLayout.Controls.Add($selectedLabel, 0, 0)
-    $selectedLayout.Controls.Add($selectedList, 0, 1)
-    $contentLayout.Controls.Add($catalogueLayout, 0, 0)
-    $contentLayout.Controls.Add($selectedLayout, 1, 0)
-    $actionLayout = New-GuiFlowPanel -Spacing 0
-    $actionButtons = @{}
-    foreach ($name in @('Load', 'Save', 'Remove', 'ClearAll', 'Exit')) {
-        $button = New-GuiButton `
-            -Text $Buttons[$name] `
-            -Font $fonts.Normal `
-            -Background $colours.button_background `
-            -Foreground $colours.button_foreground `
-            -Spacing $spacing
-        $actionButtons[$name] = $button
-        $actionLayout.Controls.Add($button)
+    $checkBox.Size = New-Object System.Drawing.Size(
+        $preferred.Width,
+        $Height
+    )
+    return $checkBox
+}
+
+
+# ==================================================
+# CATALOGUE LIST CONSTRUCTION
+# ==================================================
+
+function New-GuiCatalogueList {
+    param(
+        [Parameter(Mandatory)]
+        [System.Drawing.Font]$Font,
+        [Parameter(Mandatory)]
+        [System.Drawing.Color]$Background,
+        [Parameter(Mandatory)]
+        [System.Drawing.Color]$Foreground,
+        [Parameter(Mandatory)]
+        [string[]]$Columns,
+        [Parameter(Mandatory)]
+        [int]$Spacing
+    )
+    $list = New-Object System.Windows.Forms.ListView
+    $list.Dock = 'Fill'
+    $list.View = 'Details'
+    $list.CheckBoxes = $true
+    $list.FullRowSelect = $true
+    $list.GridLines = $true
+    $list.HideSelection = $false
+    $list.Font = $Font
+    $list.BackColor = $Background
+    $list.ForeColor = $Foreground
+    $list.Margin = New-Object System.Windows.Forms.Padding($Spacing)
+    foreach ($column in $Columns) {
+        [void]$list.Columns.Add($column)
     }
-    $statusLabel = New-GuiLabel `
-        -Text '' `
-        -Font $fonts.Normal `
-        -Foreground $colours.foreground `
-        -Spacing $spacing
-    $mainLayout.Controls.Add($searchLayout, 0, 0)
-    $mainLayout.Controls.Add($contentLayout, 0, 1)
-    $mainLayout.Controls.Add($actionLayout, 0, 2)
-    $mainLayout.Controls.Add($statusLabel, 0, 3)
-    $form.Controls.Add($mainLayout)
-    return @{
-        Form = $form
-        Fonts = $fonts
-        Colours = $colours
-        SearchBox = $searchBox
-        RefreshButton = $refreshButton
-        ClearSearchButton = $clearSearchButton
-        SelectedOnly = $selectedOnly
-        CatalogueLabel = $catalogueLabel
-        ApplicationList = $applicationList
-        SelectedLabel = $selectedLabel
-        SelectedList = $selectedList
-        LoadButton = $actionButtons.Load
-        SaveButton = $actionButtons.Save
-        RemoveButton = $actionButtons.Remove
-        ClearAllButton = $actionButtons.ClearAll
-        ExitButton = $actionButtons.Exit
-        StatusLabel = $statusLabel
+    return $list
+}
+
+
+# ==================================================
+# SELECTED LIST CONSTRUCTION
+# ==================================================
+
+function New-GuiSelectedList {
+    param(
+        [Parameter(Mandatory)]
+        [System.Drawing.Font]$Font,
+        [Parameter(Mandatory)]
+        [System.Drawing.Color]$Background,
+        [Parameter(Mandatory)]
+        [System.Drawing.Color]$Foreground,
+        [Parameter(Mandatory)]
+        [int]$Spacing
+    )
+    $list = New-Object System.Windows.Forms.ListBox
+    $list.Dock = 'Fill'
+    $list.Font = $Font
+    $list.BackColor = $Background
+    $list.ForeColor = $Foreground
+    $list.SelectionMode = 'MultiExtended'
+    $list.HorizontalScrollbar = $true
+    $list.IntegralHeight = $false
+    $list.Margin = New-Object System.Windows.Forms.Padding($Spacing)
+    return $list
+}
+
+
+# ==================================================
+# COLUMN WIDTH CALCULATION
+# ==================================================
+
+function Get-GuiColumnWidths {
+    param(
+        [Parameter(Mandatory)]
+        [int]$AvailableWidth,
+        [Parameter(Mandatory)]
+        [float[]]$Percentages
+    )
+    if ($AvailableWidth -lt 0) {
+        throw 'Invalid available column width.'
+    }
+    foreach ($percentage in $Percentages) {
+        if ($percentage -le 0 -or $percentage -gt 100) {
+            throw 'Invalid column percentage.'
+        }
+    }
+    $total = ($Percentages | Measure-Object -Sum).Sum
+    if ([Math]::Abs($total - 100) -gt 0.0001) {
+        throw 'Column percentages must total 100.'
+    }
+    $remaining = $AvailableWidth
+    for ($index = 0; $index -lt $Percentages.Count; $index++) {
+        if ($index -eq $Percentages.Count - 1) {
+            $width = $remaining
+        }
+        else {
+            $width = [int][Math]::Floor(
+                $AvailableWidth * $Percentages[$index] / 100
+            )
+            $width = [Math]::Min($width, $remaining)
+        }
+        $remaining -= $width
+        $width
     }
 }
 
 
 # ==================================================
-# COLUMN RESIZING
+# COLUMN WIDTH APPLICATION
 # ==================================================
 
 function Set-GuiColumnWidths {
@@ -298,29 +373,42 @@ function Set-GuiColumnWidths {
         [Parameter(Mandatory)]
         [System.Windows.Forms.ListView]$List,
         [Parameter(Mandatory)]
-        [float[]]$Percentages
+        [int[]]$Widths
     )
-    if ($List.Columns.Count -ne $Percentages.Count) {
-        throw 'Column count does not match configured percentages.'
+    if ($List.Columns.Count -ne $Widths.Count) {
+        throw 'Column count does not match calculated widths.'
     }
-    $width = [Math]::Max(
-        0,
-        $List.ClientSize.Width -
-        [System.Windows.Forms.SystemInformation]::VerticalScrollBarWidth
+    for ($index = 0; $index -lt $Widths.Count; $index++) {
+        $List.Columns[$index].Width = $Widths[$index]
+    }
+}
+
+
+# ==================================================
+# CATALOGUE ITEM CONSTRUCTION
+# ==================================================
+
+function New-GuiCatalogueItems {
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [object[]]$Applications,
+        [AllowEmptyCollection()]
+        [string[]]$SelectedApplications = @()
     )
-    $remaining = $width
-    for ($i = 0; $i -lt $List.Columns.Count; $i++) {
-        if ($i -eq $List.Columns.Count - 1) {
-            $List.Columns[$i].Width = $remaining
-        }
-        else {
-            $columnWidth = [int][Math]::Floor(
-                $width * $Percentages[$i] / 100
-            )
-            $columnWidth = [Math]::Min($columnWidth, $remaining)
-            $List.Columns[$i].Width = $columnWidth
-            $remaining -= $columnWidth
-        }
+    $selected = @{}
+    foreach ($packageId in $SelectedApplications) {
+        $selected[$packageId] = $true
+    }
+    foreach ($application in $Applications) {
+        $item = New-Object System.Windows.Forms.ListViewItem(
+            [string]$application.Name
+        )
+        [void]$item.SubItems.Add([string]$application.PackageId)
+        [void]$item.SubItems.Add([string]$application.Version)
+        $item.Tag = [string]$application.PackageId
+        $item.Checked = $selected.ContainsKey($application.PackageId)
+        $item
     }
 }
 
@@ -335,29 +423,14 @@ function Show-GuiCatalogue {
         [System.Windows.Forms.ListView]$List,
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [object[]]$Applications,
-        [AllowEmptyCollection()]
-        [string[]]$SelectedApplications = @()
+        [System.Windows.Forms.ListViewItem[]]$Items
     )
-    $selected = @{}
-    foreach ($packageId in $SelectedApplications) {
-        $selected[$packageId] = $true
-    }
-    $items = New-Object 'System.Collections.Generic.List[System.Windows.Forms.ListViewItem]'
-    foreach ($application in $Applications) {
-        $item = New-Object System.Windows.Forms.ListViewItem(
-            [string]$application.Name
-        )
-        [void]$item.SubItems.Add([string]$application.PackageId)
-        [void]$item.SubItems.Add([string]$application.Version)
-        $item.Tag = [string]$application.PackageId
-        $item.Checked = $selected.ContainsKey($application.PackageId)
-        $items.Add($item)
-    }
     $List.BeginUpdate()
     try {
         $List.Items.Clear()
-        $List.Items.AddRange($items.ToArray())
+        if ($Items.Count -gt 0) {
+            $List.Items.AddRange($Items)
+        }
     }
     finally {
         $List.EndUpdate()
@@ -382,7 +455,7 @@ function Show-GuiSelectedApplications {
         $List.Items.Clear()
         if ($Applications.Count -gt 0) {
             $List.Items.AddRange(
-                [object[]]@($Applications | Sort-Object)
+                [object[]]$Applications
             )
         }
     }
@@ -413,11 +486,12 @@ function Set-GuiStatus {
 
 
 # ==================================================
-# FILE DIALOGS
+# OPEN FILE DIALOG
 # ==================================================
 
 function Show-GuiOpenFileDialog {
     param(
+        [Parameter(Mandatory)]
         [System.Windows.Forms.Form]$Owner,
         [string]$Title,
         [string]$Directory,
@@ -442,8 +516,13 @@ function Show-GuiOpenFileDialog {
 }
 
 
+# ==================================================
+# SAVE FILE DIALOG
+# ==================================================
+
 function Show-GuiSaveFileDialog {
     param(
+        [Parameter(Mandatory)]
         [System.Windows.Forms.Form]$Owner,
         [string]$Title,
         [string]$Directory,
@@ -471,11 +550,12 @@ function Show-GuiSaveFileDialog {
 
 
 # ==================================================
-# MESSAGE DIALOGS
+# MESSAGE DIALOG
 # ==================================================
 
 function Show-GuiMessage {
     param(
+        [Parameter(Mandatory)]
         [System.Windows.Forms.Form]$Owner,
         [string]$Title,
         [string]$Message,
@@ -491,8 +571,13 @@ function Show-GuiMessage {
 }
 
 
+# ==================================================
+# CONFIRMATION DIALOG
+# ==================================================
+
 function Confirm-GuiOperation {
     param(
+        [Parameter(Mandatory)]
         [System.Windows.Forms.Form]$Owner,
         [string]$Title,
         [string]$Message
@@ -513,12 +598,20 @@ function Confirm-GuiOperation {
 # ==================================================
 
 Export-ModuleMember -Function @(
+    'New-GuiFonts'
+    'ConvertTo-GuiColours'
+    'New-GuiForm'
     'New-GuiLayout'
     'New-GuiFlowPanel'
     'New-GuiLabel'
     'New-GuiButton'
-    'New-SoftwareListWindow'
+    'New-GuiTextBox'
+    'New-GuiCheckBox'
+    'New-GuiCatalogueList'
+    'New-GuiSelectedList'
+    'Get-GuiColumnWidths'
     'Set-GuiColumnWidths'
+    'New-GuiCatalogueItems'
     'Show-GuiCatalogue'
     'Show-GuiSelectedApplications'
     'Set-GuiStatus'

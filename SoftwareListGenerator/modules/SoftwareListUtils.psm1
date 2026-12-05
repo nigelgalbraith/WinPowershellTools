@@ -64,7 +64,11 @@ function Save-SoftwareList {
             $encoding
         )
         if ([System.IO.File]::Exists($Path)) {
-            [System.IO.File]::Replace($temporaryFile, $Path, $null)
+            [System.IO.File]::Replace(
+                $temporaryFile,
+                $Path,
+                [System.Management.Automation.Language.NullString]::Value
+            )
         }
         else {
             [System.IO.File]::Move($temporaryFile, $Path)

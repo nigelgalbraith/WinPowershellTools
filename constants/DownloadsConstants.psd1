@@ -4,7 +4,7 @@
     # ==================================================
 
     'TOOL_TYPE' = 'APPLICATION DOWNLOAD AND INSTALLATION'
-    'DESCRIPTION' = 'Search, download and install applications using WinGet.'
+    'DESCRIPTION' = 'Search, download, install and manage application lists using WinGet.'
     'CONFIG_PATH' = 'config/DownloadsConfig.json'
     'CONFIG_DOC' = 'doc/DownloadsDoc.json'
     'REQUIRES_ADMIN' = $true
@@ -66,6 +66,7 @@
         'ConfirmResponse' = 'Y'
         'WinGetCommand' = 'winget.exe'
         'WinGetSource' = 'winget'
+        'SoftwareListGenerator' = 'SoftwareListGenerator/SoftwareListGenerator.bat'
         'SelectedApplications' = @()
         'OperationResults' = @()
     }
@@ -198,6 +199,13 @@
             'Confirm' = $null
             'ExecuteState' = 'FOLDER'
         }
+        '8' = @{
+            'Name' = 'Generate software list'
+            'Group' = 'GENERAL OPERATIONS'
+            'Color' = 'Green'
+            'Confirm' = $null
+            'ExecuteState' = 'GENERATE_SOFTWARE_LIST'
+        }
 
         # --------------------------------------------------
         # NAVIGATION ACTIONS
@@ -315,6 +323,14 @@
             }
             'Output' = 'Host'
         }
+        'OPEN_SOFTWARE_LIST_GENERATOR' = @{
+            'Command' = 'Start-Process'
+            'Args' = @{
+                'FilePath' = '@config.SoftwareListGenerator'
+                'Wait' = $true
+            }
+            'Output' = 'Discard'
+        }
     }
 
 
@@ -371,6 +387,9 @@
 
         'FOLDER' = @(
             'OPEN_DOWNLOAD_FOLDER'
+        )
+        'GENERATE_SOFTWARE_LIST' = @(
+            'OPEN_SOFTWARE_LIST_GENERATOR'
         )
     }
 }

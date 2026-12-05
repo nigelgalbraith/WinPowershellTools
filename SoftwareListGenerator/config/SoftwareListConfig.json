@@ -13,8 +13,8 @@
         "title": "WinGet Software List Generator",
         "width": 1250,
         "height": 800,
-        "minimum_width": 900,
-        "minimum_height": 500,
+        "minimum_width": 1000,
+        "minimum_height": 600,
         "start_position": "CenterScreen"
     },
     "fonts": {
@@ -35,12 +35,16 @@
         "error": "#C00000"
     },
     "layout": {
-        "padding": 12,
-        "spacing": 8,
-        "search_height_percent": 8,
-        "content_height_percent": 80,
-        "actions_height_percent": 8,
-        "status_height_percent": 4,
+        "padding": 10,
+        "spacing": 4,
+        "button_padding": 6,
+        "button_height": 34,
+        "heading_height": 32,
+        "search_height": 46,
+        "actions_height": 46,
+        "status_height": 28,
+        "search_width_percent": 50,
+        "search_actions_width_percent": 50,
         "catalogue_width_percent": 70,
         "selected_width_percent": 30,
         "columns": {
