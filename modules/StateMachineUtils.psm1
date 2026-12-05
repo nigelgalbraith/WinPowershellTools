@@ -163,15 +163,105 @@ function Read-ToolConfig {
 function Show-ToolConfigDoc {
     param(
         [string]$Root,
-        [hashtable]$Definition
+        [hashtable]$Definition,
+        [ValidateRange(40, 160)]
+        [int]$Width = 60,
+        [ConsoleColor]$HeaderColor = 'Cyan',
+        [ConsoleColor]$LabelColor = 'Yellow',
+        [ConsoleColor]$TextColor = 'White',
+        [string]$Separator = '-',
+        [ValidateRange(1, 8)]
+        [int]$IndentSize = 4
     )
     $doc = Read-JsonFile -Path (Join-Path $Root $Definition.CONFIG_DOC)
-    Write-Host "Configuration: $($Definition.CONFIG_PATH)" -ForegroundColor Cyan
-    foreach ($property in $doc.DESCRIPTION.PSObject.Properties) {
-        Write-Host ('{0}: {1}' -f $property.Name, $property.Value)
+    if ($null -eq $doc.DESCRIPTION -or $doc.DESCRIPTION -isnot [PSCustomObject]) {
+        throw 'Configuration documentation must contain a DESCRIPTION object.'
     }
-    Write-Host "`nExample:" -ForegroundColor Cyan
-    ConvertTo-Json -InputObject $doc.EXAMPLE -Depth 10 | Out-Host
+    if ($null -eq $doc.PSObject.Properties['EXAMPLE']) {
+        throw 'Configuration documentation is missing its EXAMPLE.'
+    }
+    Write-Host ''
+    Write-Host "Configuration: $($Definition.CONFIG_PATH)" -ForegroundColor $HeaderColor
+    Write-Host ($Separator * $Width) -ForegroundColor $HeaderColor
+    Write-Host ''
+    $pending = New-Object 'System.Collections.Generic.Stack[object]'
+    $properties = @($doc.DESCRIPTION.PSObject.Properties)
+    for ($index = $properties.Count - 1; $index -ge 0; $index--) {
+        $pending.Push([PSCustomObject]@{
+            Name  = $properties[$index].Name
+            Value = $properties[$index].Value
+            Level = 0
+        })
+    }
+    while ($pending.Count -gt 0) {
+        $entry = $pending.Pop()
+        $indentWidth = [Math]::Min(
+            ($entry.Level * $IndentSize),
+            ($Width - 20)
+        )
+        $indent = ' ' * $indentWidth
+        if ($entry.Value -is [PSCustomObject]) {
+            Write-Host ($indent + $entry.Name.ToUpperInvariant()) -ForegroundColor $HeaderColor
+            Write-Host ($indent + ($Separator * ($Width - $indentWidth))) -ForegroundColor $HeaderColor
+            Write-Host ''
+            $properties = @($entry.Value.PSObject.Properties)
+            for ($index = $properties.Count - 1; $index -ge 0; $index--) {
+                $pending.Push([PSCustomObject]@{
+                    Name  = $properties[$index].Name
+                    Value = $properties[$index].Value
+                    Level = $entry.Level + 1
+                })
+            }
+            continue
+        }
+        Write-Host ($indent + $entry.Name) -ForegroundColor $LabelColor
+        $descriptionIndentWidth = [Math]::Min(
+            ($indentWidth + $IndentSize),
+            ($Width - 16)
+        )
+        $descriptionIndent = ' ' * $descriptionIndentWidth
+        $availableWidth = $Width - $descriptionIndentWidth
+        $description = if ($null -eq $entry.Value) {
+            ''
+        }
+        elseif ($entry.Value -is [string]) {
+            $entry.Value
+        }
+        else {
+            ConvertTo-Json -InputObject $entry.Value -Depth 20 -Compress
+        }
+        foreach ($paragraph in ($description -split '\r?\n')) {
+            if ([string]::IsNullOrWhiteSpace($paragraph)) {
+                Write-Host ''
+                continue
+            }
+            $words = @($paragraph.Trim() -split '\s+')
+            $line = ''
+            foreach ($word in $words) {
+                if ([string]::IsNullOrEmpty($line)) {
+                    $line = $word
+                    continue
+                }
+                if (($line.Length + 1 + $word.Length) -le $availableWidth) {
+                    $line += ' ' + $word
+                }
+                else {
+                    Write-Host ($descriptionIndent + $line) -ForegroundColor $TextColor
+                    $line = $word
+                }
+            }
+            if (-not [string]::IsNullOrEmpty($line)) {
+                Write-Host ($descriptionIndent + $line) -ForegroundColor $TextColor
+            }
+        }
+        Write-Host ''
+    }
+    Write-Host 'Example:' -ForegroundColor $HeaderColor
+    Write-Host ($Separator * $Width) -ForegroundColor $HeaderColor
+    ConvertTo-Json -InputObject $doc.EXAMPLE -Depth 20 | Out-Host
+    Write-Host ''
+    Write-Host ($Separator * $Width) -ForegroundColor $HeaderColor
+    Write-Host ''
 }
 
 
