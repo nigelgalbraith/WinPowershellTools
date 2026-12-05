@@ -486,6 +486,7 @@ function Main {
         $form.Add_Shown({
             param($sender, $eventArgs)
             $ctx = $sender.Tag
+            $ctx.Actions.Enqueue('InitialLoad')
             $ctx.Actions.Enqueue('InitialCatalogue')
             [void]$ctx.Controls.SearchBox.Focus()
         })
@@ -606,6 +607,11 @@ function Main {
                 while ($ctx.Actions.Count -gt 0) {
                     $action = $ctx.Actions.Dequeue()
                     switch ($action) {
+                        'InitialLoad' {
+                            if (Test-Path -LiteralPath $ctx.SoftwareListPath -PathType Leaf) {
+                                $loadPath = $ctx.SoftwareListPath
+                            }
+                        }
                         'InitialCatalogue' {
                             $refreshCatalogue = $true
                         }
