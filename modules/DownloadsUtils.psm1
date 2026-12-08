@@ -7,6 +7,9 @@ function Get-ConfiguredApplications {
         [Parameter(Mandatory)]
         [string]$Path
     )
+    if (-not (Test-Path -LiteralPath $Path -ErrorAction Stop)) {
+        return @()
+    }
     Get-Content -LiteralPath $Path -ErrorAction Stop |
         ForEach-Object { $_.Trim() } |
         Where-Object { $_ -and -not $_.StartsWith('#') } |
@@ -27,9 +30,13 @@ function Get-DownloadsStatus {
     if ($LASTEXITCODE -ne 0) {
         throw 'Unable to determine WinGet version.'
     }
+    $softwareList = $Config.SoftwareList
+    if (-not (Test-Path -LiteralPath $softwareList -PathType Leaf -ErrorAction Stop)) {
+        $softwareList = 'No software list found'
+    }
     return [ordered]@{
         'WinGet version' = $version
-        'Software list' = $Config.SoftwareList
+        'Software list' = $softwareList
         'Download folder' = $Config.DownloadPath
         'Installation enabled' = $Config.Install
         'Silent installation' = $Config.SilentInstall

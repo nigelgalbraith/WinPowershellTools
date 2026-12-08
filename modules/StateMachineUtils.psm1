@@ -86,8 +86,14 @@ function Read-ToolConfig {
                     $value = Join-Path $Root $value
                 }
                 $value = Get-FullFileSystemPath -Path $value
-                Assert-SafePath -Path $value -AllowMissing $false
-                if (-not (Test-Path -LiteralPath $value -PathType Leaf -ErrorAction Stop)) {
+                $allowMissing = $rule['AllowMissing'] -eq $true
+                Assert-SafePath -Path $value -AllowMissing $allowMissing
+                if (Test-Path -LiteralPath $value -ErrorAction Stop) {
+                    if (-not (Test-Path -LiteralPath $value -PathType Leaf -ErrorAction Stop)) {
+                        throw "Path is not a file: $value"
+                    }
+                }
+                elseif (-not $allowMissing) {
                     throw "File does not exist: $value"
                 }
             }

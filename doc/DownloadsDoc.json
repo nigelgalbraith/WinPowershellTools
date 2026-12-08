@@ -3,7 +3,7 @@
         "general": {
             "download_location": "Parent directory where application installers will be downloaded. Environment variables are supported.",
             "download_folder": "Subfolder created inside the download location.",
-            "software_list": "Path to the software list text file, relative to the project root. Each line contains one exact WinGet package ID. Blank lines, duplicate entries and lines beginning with # are ignored.",
+            "software_list": "Path to the software list text file. Absolute paths, paths relative to the project root and environment variables are supported. Each line contains one exact WinGet package ID. Blank lines, duplicate entries and lines beginning with # are ignored. If the file does not exist, an empty application list is used.",
             "menu_width": "Width of the tool menu. Valid range is 40 to 160.",
             "install": "Globally enables or disables application installation. Search and download operations remain available when false.",
             "silent_install": "Enables silent application installation where supported by the installer."
@@ -13,10 +13,10 @@
         "general": {
             "download_location": "%USERPROFILE%\\Downloads",
             "download_folder": "Applications",
-            "software_list": "settings/SoftwareList.txt",
+            "software_list": "%USERPROFILE%\\Downloads\\Applications\\SoftwareList.txt",
             "menu_width": 60,
             "install": true,
-            "silent_install": true
+            "silent_install": false
         }
     }
 }

@@ -26,6 +26,7 @@
         }
         'software_list' = @{
             'Type' = 'FilePath'
+            'AllowMissing' = $true
             'Target' = 'SoftwareList'
         }
         'menu_width' = @{
@@ -66,7 +67,7 @@
         'ConfirmResponse' = 'Y'
         'WinGetCommand' = 'winget.exe'
         'WinGetSource' = 'winget'
-        'SoftwareListGenerator' = 'SoftwareListGenerator/SoftwareListGenerator.bat'
+        'GenerateSoftwareListWinGet' = 'applications/GenerateSoftwareListWinGet/GenerateSoftwareListWinGet.bat'
         'SelectedApplications' = @()
         'OperationResults' = @()
     }
@@ -100,24 +101,36 @@
     'ACTIONS' = @{
 
         # --------------------------------------------------
-        # STATUS ACTIONS
+        # SOFTWARE LIST GENERATION ACTIONS
         # --------------------------------------------------
 
         '1' = @{
+            'Name' = 'Generate software list from WinGet'
+            'Group' = 'GENERATE SOFTWARE LIST'
+            'Color' = 'Green'
+            'Confirm' = $null
+            'ExecuteState' = 'GENERATE_SOFTWARE_LIST_WINGET'
+        }
+
+        # --------------------------------------------------
+        # STATUS ACTIONS
+        # --------------------------------------------------
+
+        '2' = @{
             'Name' = 'View WinGet version'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'WINGET_VERSION'
         }
-        '2' = @{
+        '3' = @{
             'Name' = 'View installed applications'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'INSTALLED_APPLICATIONS'
         }
-        '3' = @{
+        '4' = @{
             'Name' = 'View configured applications'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
@@ -129,7 +142,7 @@
         # SEARCH ACTIONS
         # --------------------------------------------------
 
-        '4' = @{
+        '5' = @{
             'Name' = 'Search applications'
             'Group' = 'SEARCH APPLICATIONS'
             'Color' = 'White'
@@ -150,7 +163,7 @@
         # DOWNLOAD ACTIONS
         # --------------------------------------------------
 
-        '5' = @{
+        '6' = @{
             'Name' = 'Download applications'
             'Group' = 'DOWNLOAD APPLICATIONS'
             'Color' = 'Green'
@@ -166,7 +179,7 @@
                 'AllLabel' = 'ALL applications'
             }
         }
-        '6' = @{
+        '7' = @{
             'Name' = 'Open download folder'
             'Group' = 'DOWNLOAD APPLICATIONS'
             'Color' = 'White'
@@ -178,13 +191,6 @@
         # INSTALLATION ACTIONS
         # --------------------------------------------------
 
-        '7' = @{
-            'Name' = 'Generate software list'
-            'Group' = 'INSTALL APPLICATIONS'
-            'Color' = 'Green'
-            'Confirm' = $null
-            'ExecuteState' = 'GENERATE_SOFTWARE_LIST'
-        }
         '8' = @{
             'Name' = 'Install applications'
             'Group' = 'INSTALL APPLICATIONS'
@@ -220,6 +226,19 @@
     # ==================================================
 
     'PIPELINE_STEPS' = @{
+
+        # --------------------------------------------------
+        # SOFTWARE LIST GENERATION STEPS
+        # --------------------------------------------------
+
+        'OPEN_SOFTWARE_LIST_GENERATOR_WINGET' = @{
+            'Command' = 'Start-Process'
+            'Args' = @{
+                'FilePath' = '@config.GenerateSoftwareListWinGet'
+                'Wait' = $true
+            }
+            'Output' = 'Discard'
+        }
 
         # --------------------------------------------------
         # STATUS STEPS
@@ -289,14 +308,6 @@
         # INSTALLATION STEPS
         # --------------------------------------------------
 
-        'OPEN_SOFTWARE_LIST_GENERATOR' = @{
-            'Command' = 'Start-Process'
-            'Args' = @{
-                'FilePath' = '@config.SoftwareListGenerator'
-                'Wait' = $true
-            }
-            'Output' = 'Discard'
-        }
         'INSTALL_APPLICATIONS' = @{
             'Command' = 'Install-Applications'
             'Args' = @{
@@ -329,6 +340,14 @@
     # ==================================================
 
     'PIPELINE_STATES' = @{
+
+        # --------------------------------------------------
+        # SOFTWARE LIST GENERATION PIPELINES
+        # --------------------------------------------------
+
+        'GENERATE_SOFTWARE_LIST_WINGET' = @(
+            'OPEN_SOFTWARE_LIST_GENERATOR_WINGET'
+        )
 
         # --------------------------------------------------
         # STATUS PIPELINES
@@ -369,9 +388,6 @@
         # INSTALLATION PIPELINES
         # --------------------------------------------------
 
-        'GENERATE_SOFTWARE_LIST' = @(
-            'OPEN_SOFTWARE_LIST_GENERATOR'
-        )
         'INSTALL' = @(
             'INSTALL_APPLICATIONS'
             'SHOW_OPERATION_RESULTS'
