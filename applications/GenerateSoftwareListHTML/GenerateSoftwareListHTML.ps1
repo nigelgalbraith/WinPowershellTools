@@ -37,6 +37,7 @@ $BUTTON_LABELS = @{
     'ClearSearch' = 'Clear Search'
     'Load' = 'Load List'
     'Save' = 'Save List'
+    'SelectAll' = 'Select All'
     'Remove' = 'Remove Selected'
     'ClearAll' = 'Clear All'
     'Exit' = 'Exit'
@@ -493,7 +494,14 @@ function Main {
         $contentLayout.Controls.Add($rightLayout, 1, 0)
         # ACTION BUTTON LAYOUT
         $actionLayout = New-GuiFlowPanel
-        foreach ($name in @('Load', 'Save', 'Remove', 'ClearAll', 'Exit')) {
+        foreach ($name in @(
+            'Load'
+            'Save'
+            'SelectAll'
+            'Remove'
+            'ClearAll'
+            'Exit'
+        )) {
             $actionLayout.Controls.Add($buttonControls[$name])
         }
         # STATUS DISPLAY
@@ -598,7 +606,6 @@ function Main {
         $form.Add_Shown({
             param($sender, $eventArgs)
             $ctx = $sender.Tag
-            $ctx.Actions.Enqueue('InitialLoad')
             $ctx.Actions.Enqueue('InitialCatalogue')
             [void]$ctx.Controls.SearchBox.Focus()
         })
@@ -732,11 +739,6 @@ function Main {
                 while ($ctx.Actions.Count -gt 0) {
                     $action = $ctx.Actions.Dequeue()
                     switch ($action) {
-                        'InitialLoad' {
-                            if (Test-Path -LiteralPath $ctx.SoftwareListPath -PathType Leaf) {
-                                $loadPath = $ctx.SoftwareListPath
-                            }
-                        }
                         'InitialCatalogue' {
                             $refreshCatalogue = $true
                         }
@@ -781,6 +783,8 @@ function Main {
                                 $ctx.HtmlDirectory = Split-Path -Parent $path
                                 $ctx.MatchedApplications = @()
                                 $ctx.UnmatchedApplications = @()
+                                $ctx.Selection.Clear()
+                                $ctx.SelectionDirty = $true
                                 $controls.HtmlLabel.Text = $path
                                 $controls.SearchBox.Clear()
                                 $controls.SelectedOnly.Checked = $false
@@ -806,6 +810,17 @@ function Main {
                             $ctx.SearchDue = [DateTime]::MinValue
                             $ctx.CatalogueDirty = $true
                             [void]$controls.SearchBox.Focus()
+                        }
+                        'SelectAll' {
+                            foreach ($item in $controls.ApplicationList.Items) {
+                                $packageId = [string]$item.Tag
+                                if (-not [string]::IsNullOrWhiteSpace($packageId)) {
+                                    $ctx.Selection[$packageId] = $true
+                                }
+                            }
+                            $ctx.SelectionDirty = $true
+                            $ctx.CatalogueDirty = $true
+                            $ctx.SearchDue = [DateTime]::MinValue
                         }
                         'Remove' {
                             $removed = @($controls.SelectedList.SelectedItems)
