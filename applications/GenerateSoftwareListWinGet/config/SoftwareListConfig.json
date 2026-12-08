@@ -15,7 +15,8 @@
         "height": 800,
         "minimum_width": 1000,
         "minimum_height": 600,
-        "start_position": "CenterScreen"
+        "start_position": "CenterScreen",
+        "window_state": "Maximized"
     },
     "fonts": {
         "family": "Segoe UI",

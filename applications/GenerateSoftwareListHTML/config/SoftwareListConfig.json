@@ -1,0 +1,72 @@
+{
+    "catalogue": {
+        "url": "https://raw.githubusercontent.com/svrooij/winget-pkgs-index/main/index.v2.csv",
+        "cache_location": "%LOCALAPPDATA%\\WinGetSoftwareList",
+        "cache_file": "Catalogue.csv",
+        "timeout": 90
+    },
+    "html": {
+        "location": "%USERPROFILE%\\Downloads",
+        "filter": "HTML files (*.html;*.htm)|*.html;*.htm",
+        "pattern": "<td class=\"name\">(?<name>[^<]+)</td>"
+    },
+    "html_software_list": {
+        "location": "%USERPROFILE%\\Downloads\\Applications",
+        "filename": "HTMLSoftwareList.txt"
+    },
+    "software_list": {
+        "location": "%USERPROFILE%\\Downloads\\Applications",
+        "filename": "SoftwareList.txt"
+    },
+    "window": {
+        "title": "HTML Software List Generator",
+        "width": 1250,
+        "height": 800,
+        "minimum_width": 1000,
+        "minimum_height": 600,
+        "start_position": "CenterScreen",
+        "window_state": "Maximized"
+    },
+    "fonts": {
+        "family": "Segoe UI",
+        "normal_size": 10,
+        "heading_size": 12,
+        "heading_style": "Bold"
+    },
+    "colours": {
+        "background": "#F0F0F0",
+        "foreground": "#202020",
+        "list_background": "#FFFFFF",
+        "list_foreground": "#202020",
+        "button_background": "#E0E0E0",
+        "button_foreground": "#202020",
+        "success": "#008000",
+        "warning": "#B8860B",
+        "error": "#C00000"
+    },
+    "layout": {
+        "padding": 10,
+        "spacing": 4,
+        "button_padding": 6,
+        "button_height": 34,
+        "heading_height": 32,
+        "html_height": 46,
+        "search_height": 46,
+        "actions_height": 46,
+        "status_height": 28,
+        "search_width_percent": 50,
+        "search_actions_width_percent": 50,
+        "catalogue_width_percent": 70,
+        "selected_width_percent": 30,
+        "selected_height_percent": 50,
+        "unmatched_height_percent": 50,
+        "columns": {
+            "name_width_percent": 45,
+            "id_width_percent": 40,
+            "version_width_percent": 15
+        }
+    },
+    "search": {
+        "delay_ms": 300
+    }
+}

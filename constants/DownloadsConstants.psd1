@@ -68,6 +68,7 @@
         'WinGetCommand' = 'winget.exe'
         'WinGetSource' = 'winget'
         'GenerateSoftwareListWinGet' = 'applications/GenerateSoftwareListWinGet/GenerateSoftwareListWinGet.bat'
+        'GenerateSoftwareListHTML' = 'applications/GenerateSoftwareListHTML/GenerateSoftwareListHTML.bat'
         'SelectedApplications' = @()
         'OperationResults' = @()
     }
@@ -111,26 +112,33 @@
             'Confirm' = $null
             'ExecuteState' = 'GENERATE_SOFTWARE_LIST_WINGET'
         }
+        '2' = @{
+            'Name' = 'Generate software list from HTML'
+            'Group' = 'GENERATE SOFTWARE LIST'
+            'Color' = 'Green'
+            'Confirm' = $null
+            'ExecuteState' = 'GENERATE_SOFTWARE_LIST_HTML'
+        }
 
         # --------------------------------------------------
         # STATUS ACTIONS
         # --------------------------------------------------
 
-        '2' = @{
+        '3' = @{
             'Name' = 'View WinGet version'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'WINGET_VERSION'
         }
-        '3' = @{
+        '4' = @{
             'Name' = 'View installed applications'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
             'Confirm' = $null
             'ExecuteState' = 'INSTALLED_APPLICATIONS'
         }
-        '4' = @{
+        '5' = @{
             'Name' = 'View configured applications'
             'Group' = 'STATUS AND INFORMATION'
             'Color' = 'White'
@@ -142,7 +150,7 @@
         # SEARCH ACTIONS
         # --------------------------------------------------
 
-        '5' = @{
+        '6' = @{
             'Name' = 'Search applications'
             'Group' = 'SEARCH APPLICATIONS'
             'Color' = 'White'
@@ -163,7 +171,7 @@
         # DOWNLOAD ACTIONS
         # --------------------------------------------------
 
-        '6' = @{
+        '7' = @{
             'Name' = 'Download applications'
             'Group' = 'DOWNLOAD APPLICATIONS'
             'Color' = 'Green'
@@ -179,7 +187,7 @@
                 'AllLabel' = 'ALL applications'
             }
         }
-        '7' = @{
+        '8' = @{
             'Name' = 'Open download folder'
             'Group' = 'DOWNLOAD APPLICATIONS'
             'Color' = 'White'
@@ -191,7 +199,7 @@
         # INSTALLATION ACTIONS
         # --------------------------------------------------
 
-        '8' = @{
+        '9' = @{
             'Name' = 'Install applications'
             'Group' = 'INSTALL APPLICATIONS'
             'Color' = 'Green'
@@ -235,6 +243,16 @@
             'Command' = 'Start-Process'
             'Args' = @{
                 'FilePath' = '@config.GenerateSoftwareListWinGet'
+                'WindowStyle' = 'Minimized'
+                'Wait' = $true
+            }
+            'Output' = 'Discard'
+        }
+        'OPEN_SOFTWARE_LIST_GENERATOR_HTML' = @{
+            'Command' = 'Start-Process'
+            'Args' = @{
+                'FilePath' = '@config.GenerateSoftwareListHTML'
+                'WindowStyle' = 'Minimized'
                 'Wait' = $true
             }
             'Output' = 'Discard'
@@ -347,6 +365,9 @@
 
         'GENERATE_SOFTWARE_LIST_WINGET' = @(
             'OPEN_SOFTWARE_LIST_GENERATOR_WINGET'
+        )
+        'GENERATE_SOFTWARE_LIST_HTML' = @(
+            'OPEN_SOFTWARE_LIST_GENERATOR_HTML'
         )
 
         # --------------------------------------------------

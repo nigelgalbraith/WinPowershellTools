@@ -72,6 +72,7 @@ function New-GuiForm {
     $form.Font = $Font
     $form.BackColor = $Background
     $form.ForeColor = $Foreground
+    $form.WindowState = [System.Windows.Forms.FormWindowState]$Settings.window_state
     return $form
 }
 
