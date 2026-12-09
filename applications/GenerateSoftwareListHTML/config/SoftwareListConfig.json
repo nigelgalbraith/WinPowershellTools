@@ -6,16 +6,16 @@
         "timeout": 90
     },
     "html": {
-        "location": "%USERPROFILE%\\Downloads",
+        "location": "%PUBLIC%\\Desktop\\Installed software List",
         "filter": "HTML files (*.html;*.htm)|*.html;*.htm",
-        "pattern": "<td class=\"name\">(?<name>[^<]+)</td>"
+        "pattern": "<td\\b[^>]*\\bwidth=\"97%\"[^>]*>\\s*(?:<h1>\\s*)?<font\\b[^>]*>\\s*<strong>(?<name>[^<]+)</strong>"
     },
     "html_software_list": {
-        "location": "%USERPROFILE%\\Downloads\\Applications",
+        "location": "%USERPROFILE%\\Downloads\\Applications\\SoftwareLists",
         "filename": "HTMLSoftwareList.txt"
     },
     "software_list": {
-        "location": "%USERPROFILE%\\Downloads\\Applications",
+        "location": "%USERPROFILE%\\Downloads\\Applications\\SoftwareLists",
         "filename": "SoftwareList.txt"
     },
     "window": {

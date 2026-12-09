@@ -1,4 +1,33 @@
 # ==================================================
+# SOFTWARE LIST DISCOVERY
+# ==================================================
+
+function Get-SoftwareLists {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+    if (-not (Test-Path -LiteralPath $Path -PathType Container -ErrorAction Stop)) {
+        return @()
+    }
+    Get-ChildItem -LiteralPath $Path -Filter '*.txt' -File -ErrorAction Stop |
+        Sort-Object Name
+}
+
+
+function Get-SoftwareListPath {
+    param(
+        [Parameter(Mandatory)]
+        [System.IO.FileInfo]$SoftwareList
+    )
+    if (-not (Test-Path -LiteralPath $SoftwareList.FullName -PathType Leaf -ErrorAction Stop)) {
+        throw "Software list does not exist: $($SoftwareList.FullName)"
+    }
+    return $SoftwareList.FullName
+}
+
+
+# ==================================================
 # CONFIGURED APPLICATIONS
 # ==================================================
 
@@ -30,13 +59,14 @@ function Get-DownloadsStatus {
     if ($LASTEXITCODE -ne 0) {
         throw 'Unable to determine WinGet version.'
     }
-    $softwareList = $Config.SoftwareList
-    if (-not (Test-Path -LiteralPath $softwareList -PathType Leaf -ErrorAction Stop)) {
-        $softwareList = 'No software list found'
+    $softwareListCount = 0
+    if (Test-Path -LiteralPath $Config.SoftwareListLocation -PathType Container -ErrorAction Stop) {
+        $softwareListCount = @(Get-ChildItem -LiteralPath $Config.SoftwareListLocation -Filter '*.txt' -File -ErrorAction Stop).Count
     }
     return [ordered]@{
         'WinGet version' = $version
-        'Software list' = $softwareList
+        'Software list folder' = $Config.SoftwareListLocation
+        'Available software lists' = $softwareListCount
         'Download folder' = $Config.DownloadPath
         'Installation enabled' = $Config.Install
         'Silent installation' = $Config.SilentInstall
@@ -181,6 +211,8 @@ function Install-Applications {
 # ==================================================
 
 Export-ModuleMember -Function @(
+    'Get-SoftwareLists'
+    'Get-SoftwareListPath'
     'Get-ConfiguredApplications'
     'Get-DownloadsStatus'
     'Get-WinGetVersion'

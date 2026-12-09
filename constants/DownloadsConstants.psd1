@@ -24,10 +24,9 @@
             'Type' = 'FolderName'
             'Target' = 'DownloadFolder'
         }
-        'software_list' = @{
-            'Type' = 'FilePath'
-            'AllowMissing' = $true
-            'Target' = 'SoftwareList'
+        'software_list_location' = @{
+            'Type' = 'DirectoryPath'
+            'Target' = 'SoftwareListLocation'
         }
         'menu_width' = @{
             'Type' = 'Integer'
@@ -69,6 +68,8 @@
         'WinGetSource' = 'winget'
         'GenerateSoftwareListWinGet' = 'applications/GenerateSoftwareListWinGet/GenerateSoftwareListWinGet.bat'
         'GenerateSoftwareListHTML' = 'applications/GenerateSoftwareListHTML/GenerateSoftwareListHTML.bat'
+        'SoftwareLists' = @()
+        'SelectedSoftwareList' = $null
         'SelectedApplications' = @()
         'OperationResults' = @()
     }
@@ -158,9 +159,10 @@
             'ExecuteState' = 'SEARCH'
             'TargetSelection' = @{
                 'Title' = 'SELECT APPLICATIONS TO SEARCH'
+                'DiscoveryState' = 'SOFTWARE_LIST_DISCOVERY'
                 'Command' = 'Get-ConfiguredApplications'
                 'Args' = @{
-                    'Path' = '@config.SoftwareList'
+                    'Path' = '@config.SelectedSoftwareList'
                 }
                 'ConfigKey' = 'SelectedApplications'
                 'AllLabel' = 'ALL applications'
@@ -179,9 +181,10 @@
             'ExecuteState' = 'DOWNLOAD'
             'TargetSelection' = @{
                 'Title' = 'SELECT APPLICATIONS TO DOWNLOAD'
+                'DiscoveryState' = 'SOFTWARE_LIST_DISCOVERY'
                 'Command' = 'Get-ConfiguredApplications'
                 'Args' = @{
-                    'Path' = '@config.SoftwareList'
+                    'Path' = '@config.SelectedSoftwareList'
                 }
                 'ConfigKey' = 'SelectedApplications'
                 'AllLabel' = 'ALL applications'
@@ -207,9 +210,10 @@
             'ExecuteState' = 'INSTALL'
             'TargetSelection' = @{
                 'Title' = 'SELECT APPLICATIONS TO INSTALL'
+                'DiscoveryState' = 'SOFTWARE_LIST_DISCOVERY'
                 'Command' = 'Get-ConfiguredApplications'
                 'Args' = @{
-                    'Path' = '@config.SoftwareList'
+                    'Path' = '@config.SelectedSoftwareList'
                 }
                 'ConfigKey' = 'SelectedApplications'
                 'AllLabel' = 'ALL applications'
@@ -259,6 +263,40 @@
         }
 
         # --------------------------------------------------
+        # SOFTWARE LIST DISCOVERY STEPS
+        # --------------------------------------------------
+
+        'GET_SOFTWARE_LISTS' = @{
+            'Command' = 'Get-SoftwareLists'
+            'Args' = @{
+                'Path' = '@config.SoftwareListLocation'
+            }
+            'Output' = 'Store'
+            'Result' = 'SoftwareLists'
+        }
+        'SELECT_SOFTWARE_LIST' = @{
+            'Command' = 'Select-ToolTargets'
+            'Args' = @{
+                'Targets' = '@config.SoftwareLists'
+                'Title' = 'SELECT SOFTWARE LIST'
+                'Width' = '@config.MenuWidth'
+                'DisplayProperty' = 'Name'
+                'AutoSelectSingle' = $true
+            }
+            'Output' = 'Store'
+            'Result' = 'SelectedSoftwareList'
+            'StopOnEmpty' = $true
+        }
+        'GET_SOFTWARE_LIST_PATH' = @{
+            'Command' = 'Get-SoftwareListPath'
+            'Args' = @{
+                'SoftwareList' = '@config.SelectedSoftwareList'
+            }
+            'Output' = 'Store'
+            'Result' = 'SelectedSoftwareList'
+        }
+
+        # --------------------------------------------------
         # STATUS STEPS
         # --------------------------------------------------
 
@@ -279,7 +317,7 @@
         'SHOW_CONFIGURED_APPLICATIONS' = @{
             'Command' = 'Get-ConfiguredApplications'
             'Args' = @{
-                'Path' = '@config.SoftwareList'
+                'Path' = '@config.SelectedSoftwareList'
             }
             'Output' = 'Host'
         }
@@ -371,6 +409,16 @@
         )
 
         # --------------------------------------------------
+        # SOFTWARE LIST DISCOVERY PIPELINES
+        # --------------------------------------------------
+
+        'SOFTWARE_LIST_DISCOVERY' = @(
+            'GET_SOFTWARE_LISTS'
+            'SELECT_SOFTWARE_LIST'
+            'GET_SOFTWARE_LIST_PATH'
+        )
+
+        # --------------------------------------------------
         # STATUS PIPELINES
         # --------------------------------------------------
 
@@ -381,6 +429,9 @@
             'SHOW_INSTALLED_APPLICATIONS'
         )
         'CONFIGURED_APPLICATIONS' = @(
+            'GET_SOFTWARE_LISTS'
+            'SELECT_SOFTWARE_LIST'
+            'GET_SOFTWARE_LIST_PATH'
             'SHOW_CONFIGURED_APPLICATIONS'
         )
 

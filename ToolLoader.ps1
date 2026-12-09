@@ -277,6 +277,19 @@ function Select-ToolAction {
 function Get-LoaderTargets {
     param([hashtable]$Context)
     $selection = $Context.Action.TargetSelection
+    if ($selection.ContainsKey('DiscoveryState')) {
+        $steps = @(Resolve-PipelineSteps `
+            -Definition $Context.Definition `
+            -State $selection.DiscoveryState)
+        $completed = Invoke-ToolPipeline `
+            -Steps $steps `
+            -Config $Context.ActionConfig `
+            -PassThru
+        if (-not $completed) {
+            $Context.State = [State]::BUILD_ACTIONS
+            return
+        }
+    }
     $command = $selection.Command
     $arguments = Resolve-ToolArguments `
         -Arguments $selection.Args `

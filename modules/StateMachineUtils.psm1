@@ -331,6 +331,10 @@ function Resolve-PipelineSteps {
 }
 
 
+# ==================================================
+# DEFINITION VALIDATION
+# ==================================================
+
 function Test-ToolDefinition {
     param(
         [hashtable]$Definition,
@@ -377,6 +381,14 @@ function Test-ToolDefinition {
             foreach ($field in @('Title', 'Command', 'ConfigKey')) {
                 if ($selection[$field] -isnot [string] -or [string]::IsNullOrWhiteSpace($selection[$field])) {
                     throw "Invalid target selection field $field for action $key."
+                }
+            }
+            if ($selection.ContainsKey('DiscoveryState')) {
+                if ($selection.DiscoveryState -isnot [string] -or [string]::IsNullOrWhiteSpace($selection.DiscoveryState)) {
+                    throw "Invalid discovery state for action $key."
+                }
+                if (-not $Definition.PIPELINE_STATES.ContainsKey($selection.DiscoveryState)) {
+                    throw "Unknown discovery pipeline: $($selection.DiscoveryState)"
                 }
             }
             if ($selection.ContainsKey('DisplayProperty')) {
@@ -433,6 +445,14 @@ function Test-ToolDefinition {
         if ($step.Output -notin @('Host', 'List', 'Table', 'Discard', 'Store')) {
             throw "Unsupported pipeline output: $($step.Output)"
         }
+        if ($step.ContainsKey('StopOnEmpty')) {
+            if ($step.StopOnEmpty -isnot [bool]) {
+                throw "StopOnEmpty must be true or false: $($step.Command)"
+            }
+            if ($step.Output -ne 'Store') {
+                throw "StopOnEmpty requires Store output: $($step.Command)"
+            }
+        }
         if ($step.Output -eq 'Store') {
             if ($step.Result -isnot [string] -or [string]::IsNullOrWhiteSpace($step.Result)) {
                 throw "Missing pipeline result name: $($step.Command)"
@@ -450,7 +470,8 @@ function Test-ToolDefinition {
 function Invoke-ToolPipeline {
     param(
         [object[]]$Steps,
-        [hashtable]$Config
+        [hashtable]$Config,
+        [switch]$PassThru
     )
     $ErrorActionPreference = 'Stop'
     foreach ($step in $Steps) {
@@ -474,6 +495,12 @@ function Invoke-ToolPipeline {
                     else {
                         throw "Expected a single result: $($step.Result)"
                     }
+                    if ($step.StopOnEmpty -eq $true -and ($result.Count -eq 0 -or ($result.Count -eq 1 -and $null -eq $result[0]))) {
+                        if ($PassThru) {
+                            return $false
+                        }
+                        return
+                    }
                 }
                 'List' {
                     & $command @arguments | Format-List | Out-Host
@@ -496,6 +523,9 @@ function Invoke-ToolPipeline {
             throw "Pipeline command $command failed: $($_.Exception.Message). Earlier changes may remain applied."
         }
     }
+    if ($PassThru) {
+        return $true
+    }
 }
 
 
@@ -510,7 +540,8 @@ function Select-ToolTargets {
         [int]$Width,
         [string]$DisplayProperty,
         [string]$AllLabel,
-        [string]$Prompt = 'Select an option'
+        [string]$Prompt = 'Select an option',
+        [switch]$AutoSelectSingle
     )
     $options = [ordered]@{}
     $colors = @{}
@@ -532,6 +563,15 @@ function Select-ToolTargets {
         $key = [string]($i + 1)
         $options[$key] = [string]$display
         $colors[$key] = 'White'
+    }
+    if ($AutoSelectSingle) {
+        if ($Targets.Count -eq 0) {
+            Write-Host 'No available targets found.' -ForegroundColor Yellow
+            return
+        }
+        if ($Targets.Count -eq 1) {
+            return $Targets[0]
+        }
     }
     $allOption = $null
     if ($Targets.Count -gt 0 -and -not [string]::IsNullOrWhiteSpace($AllLabel)) {

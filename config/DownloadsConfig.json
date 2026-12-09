@@ -2,7 +2,7 @@
     "general": {
         "download_location": "%USERPROFILE%\\Downloads",
         "download_folder": "Applications",
-        "software_list": "%USERPROFILE%\\Downloads\\Applications\\SoftwareList.txt",
+        "software_list_location": "%USERPROFILE%\\Downloads\\Applications\\SoftwareLists",
         "menu_width": 60,
         "install": true,
         "silent_install": false

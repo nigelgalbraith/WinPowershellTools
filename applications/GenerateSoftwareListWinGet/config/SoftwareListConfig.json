@@ -6,7 +6,7 @@
         "timeout": 90
     },
     "software_list": {
-        "location": "%USERPROFILE%\\Downloads\\Applications",
+        "location": "%USERPROFILE%\\Downloads\\Applications\\SoftwareLists",
         "filename": "SoftwareList.txt"
     },
     "window": {
