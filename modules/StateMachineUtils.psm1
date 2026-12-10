@@ -11,7 +11,7 @@ function Get-ToolDefinitions {
     $path = Join-Path $Root 'constants'
     foreach ($file in (Get-ChildItem -LiteralPath $path -Filter '*Constants.psd1' -File -ErrorAction Stop | Sort-Object Name)) {
         $definition = Import-PowerShellDataFile -LiteralPath $file.FullName -ErrorAction Stop
-        foreach ($key in @('TOOL_TYPE', 'DESCRIPTION', 'CONFIG_PATH', 'CONFIG_DOC', 'REQUIRES_ADMIN', 'MODULE', 'CONFIG', 'VALIDATION_CONFIG', 'DEPENDENCIES', 'STATUS_FN_CONFIG', 'ACTIONS', 'PIPELINE_STATES')) {
+        foreach ($key in @('TOOL_TYPE', 'DESCRIPTION', 'CONFIG_PATH', 'CONFIG_DOC', 'REQUIRES_ADMIN', 'CONFIG', 'VALIDATION_CONFIG', 'DEPENDENCIES', 'ACTIONS', 'PIPELINE_STATES')) {
             if (-not $definition.ContainsKey($key)) {
                 throw "Missing definition field $key in $($file.Name)."
             }
@@ -462,8 +462,20 @@ function Test-ToolDefinition {
             }
         }
     }
-    $null = Get-Command -Name $Definition.STATUS_FN_CONFIG.Command -ErrorAction Stop
-    $null = Resolve-ToolArguments -Arguments $Definition.STATUS_FN_CONFIG.Args -Config $Config
+    if ($null -ne $Definition.STATUS_FN_CONFIG) {
+        $statusConfig = $Definition.STATUS_FN_CONFIG
+        if ($statusConfig -isnot [hashtable]) {
+            throw 'STATUS_FN_CONFIG must be a hashtable.'
+        }
+        if ($statusConfig.Command -isnot [string] -or [string]::IsNullOrWhiteSpace($statusConfig.Command)) {
+            throw 'Status command is missing.'
+        }
+        if ($statusConfig.Args -isnot [hashtable]) {
+            throw 'Status command arguments must be a hashtable.'
+        }
+        $null = Get-Command -Name $statusConfig.Command -ErrorAction Stop
+        $null = Resolve-ToolArguments -Arguments $statusConfig.Args -Config $Config
+    }
 }
 
 
@@ -713,6 +725,9 @@ function Get-ToolStatus {
         [hashtable]$Definition,
         [hashtable]$Config
     )
+    if ($null -eq $Definition.STATUS_FN_CONFIG) {
+        return [ordered]@{}
+    }
     try {
         $command = $Definition.STATUS_FN_CONFIG.Command
         $arguments = Resolve-ToolArguments `

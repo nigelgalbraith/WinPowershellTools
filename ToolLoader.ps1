@@ -177,11 +177,14 @@ function Import-ToolConfiguration {
         -Root $ROOT `
         -Definition $definition `
         -ComputerName $COMPUTER_NAME
-    Import-Module `
-        -Name (Join-Path $ROOT $definition.MODULE) `
-        -Global `
-        -DisableNameChecking `
-        -ErrorAction Stop
+    if (-not [string]::IsNullOrWhiteSpace($definition.MODULE)) {
+        $modulePath = Join-Path $ROOT $definition.MODULE
+        Import-Module `
+            -Name $modulePath `
+            -Global `
+            -DisableNameChecking `
+            -ErrorAction Stop
+    }
     $Context.State = [State]::CONFIG_VALIDATION
 }
 
