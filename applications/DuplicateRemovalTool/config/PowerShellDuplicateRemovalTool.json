@@ -1,10 +1,10 @@
 {
     "duplicate_keys":  {
-                           "archive_name":  "RemovedDuplicates",
-                           "log_file":  "C:\\Users\\CHNZ-NG-ONSITE\\Desktop\\log.log",
-                           "source_directory":  "C:\\Users\\CHNZ-NG-ONSITE\\Downloads\\test",
+                           "archive_name":  "",
+                           "log_file":  "",
+                           "source_directory":  "",
                            "compress_removed_files":  true,
-                           "removed_files_directory":  "C:\\Users\\CHNZ-NG-ONSITE\\Desktop\\test",
+                           "removed_files_directory":  "",
                            "remove_latest_creation_date":  true
                        }
 }
