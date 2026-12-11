@@ -70,14 +70,19 @@ function New-ApplicationControls {
     $main = New-GuiLayout -Rows $rows -ColumnPercentages @(100) -Padding $layout.padding
     $body = New-GuiLayout -Rows @(@{ Type = 'Percent'; Height = 100 }) -ColumnPercentages @($layout.source_width_percent, $layout.destination_width_percent)
     $main.Controls.Add($body, 0, 0)
-    $panelRows = @(
+    $sourceRows = @(
         @{ Type = 'Absolute'; Height = $layout.heading_height }
         @{ Type = 'Absolute'; Height = $layout.actions_height }
         @{ Type = 'Percent'; Height = 100 }
         @{ Type = 'Absolute'; Height = $layout.actions_height }
     )
-    $left = New-GuiLayout -Rows $panelRows -ColumnPercentages @(100) -Spacing $layout.spacing
-    $right = New-GuiLayout -Rows $panelRows -ColumnPercentages @(100) -Spacing $layout.spacing
+    $destinationRows = @(
+        @{ Type = 'Absolute'; Height = $layout.heading_height }
+        @{ Type = 'Absolute'; Height = $layout.actions_height }
+        @{ Type = 'Percent'; Height = 100 }
+    )
+    $left = New-GuiLayout -Rows $sourceRows -ColumnPercentages @(100) -Spacing $layout.spacing
+    $right = New-GuiLayout -Rows $destinationRows -ColumnPercentages @(100) -Spacing $layout.spacing
     $body.Controls.Add($left, 0, 0)
     $body.Controls.Add($right, 1, 0)
     $sourceLabel = New-GuiLabel -Text 'Source files and folders' @labelArgs
@@ -141,8 +146,6 @@ function New-ApplicationControls {
     $details.Text = 'Folder structure is preserved relative to the source location.'
     $options.Controls.Add($details, 0, 3)
     $right.Controls.Add($options, 0, 2)
-    $newFolder = New-GuiButton -Text 'Choose / Create Folder' @buttonArgs
-    $right.Controls.Add($newFolder, 0, 3)
     $actions = New-GuiFlowPanel -Spacing $layout.spacing
     $preview = New-GuiButton -Text 'Preview' @buttonArgs
     $copy = New-GuiButton -Text 'Copy Files' @buttonArgs
@@ -158,7 +161,7 @@ function New-ApplicationControls {
     $status = New-GuiLabel -Text 'Ready' -Font $Fonts.Normal -Foreground $Colours.foreground -Spacing $layout.spacing
     $main.Controls.Add($status, 0, 3)
     $Form.Controls.Add($main)
-    return @{ Body = $body; Source = $source; Destination = $destination; SourceBrowse = $sourceBrowse; DestinationBrowse = $destinationBrowse; NewFolder = $newFolder; Tree = $tree; SelectAll = $selectAll; ClearAll = $clearAll; Policy = $policy; Verify = $verify; Details = $details; Preview = $preview; Copy = $copy; Cancel = $cancel; Open = $open; Close = $close; Progress = $progress; Status = $status }
+    return @{ Body = $body; Source = $source; Destination = $destination; SourceBrowse = $sourceBrowse; DestinationBrowse = $destinationBrowse; Tree = $tree; SelectAll = $selectAll; ClearAll = $clearAll; Policy = $policy; Verify = $verify; Details = $details; Preview = $preview; Copy = $copy; Cancel = $cancel; Open = $open; Close = $close; Progress = $progress; Status = $status }
 }
 
 
@@ -318,7 +321,7 @@ function Main {
             }
             catch { $ctx.Controls.Status.Text = $_.Exception.Message }
         })
-        $destinationHandler = {
+        $controls.DestinationBrowse.Add_Click({
             param($sender, $eventArgs)
             $ctx = $sender.FindForm().Tag
             try {
@@ -331,9 +334,7 @@ function Main {
                 }
             }
             catch { $ctx.Controls.Status.Text = $_.Exception.Message }
-        }
-        $controls.DestinationBrowse.Add_Click($destinationHandler)
-        $controls.NewFolder.Add_Click($destinationHandler)
+        })
         # PREVIEW AND COPY PREPARATION
         $prepareHandler = {
             param($sender, $eventArgs)
