@@ -344,11 +344,11 @@ function Main {
                 $destination = Resolve-DirectoryPath -Path $controls.Destination.Text
                 Assert-SafePath -Path $source
                 Assert-SafePath -Path $destination
-                Test-DirectoryPaths -Source $source -Destination $destination
                 $selection = Get-TreeSelection -Tree $controls.Tree
                 $controls.Status.Text = 'Preparing copy list...'
                 $ctx.Form.Refresh()
                 $plan = Get-CopyPlan -Source $source -Destination $destination -Selection $selection
+                Test-DirectoryPaths -Destination $destination -Plan $plan
                 Show-CopyPlan -Context $ctx -Plan $plan
                 if ($plan.Files.Count -eq 0 -and $plan.Directories.Count -eq 0) { throw 'No copyable files or folders selected.' }
                 $controls.Status.Text = 'Preview ready.'

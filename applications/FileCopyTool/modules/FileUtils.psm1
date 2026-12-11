@@ -40,12 +40,41 @@ function Assert-SafePath {
 
 
 function Test-DirectoryPaths {
-    param([string]$Source, [string]$Destination)
-    $sourcePrefix = $Source.TrimEnd('\') + '\'
+    param([string]$Destination, $Plan)
     $destinationPrefix = $Destination.TrimEnd('\') + '\'
-    if ($sourcePrefix.StartsWith($destinationPrefix, [StringComparison]::OrdinalIgnoreCase) -or
-        $destinationPrefix.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase)) {
-        throw 'Source and destination must not overlap.'
+    $sourceFiles = @{}
+    foreach ($entry in $Plan.Files) {
+        $sourceFiles[$entry.Source] = $true
+    }
+    foreach ($directory in $Plan.SourceDirectories) {
+        $sourcePrefix = $directory.TrimEnd('\') + '\'
+        if ($destinationPrefix.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Destination is inside a selected source directory: $directory"
+        }
+    }
+    foreach ($entry in $Plan.Files) {
+        if ($sourceFiles.ContainsKey($entry.Destination)) {
+            throw "Destination overlaps a selected source file: $($entry.Destination)"
+        }
+        foreach ($directory in $Plan.SourceDirectories) {
+            $sourcePrefix = $directory.TrimEnd('\') + '\'
+            if ($entry.Destination.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase) -or
+                $entry.Destination -eq $directory) {
+                throw "Destination overlaps a selected source directory: $($entry.Destination)"
+            }
+        }
+    }
+    foreach ($directory in $Plan.Directories) {
+        if ($sourceFiles.ContainsKey($directory)) {
+            throw "Destination directory overlaps a selected source file: $directory"
+        }
+        foreach ($sourceDirectory in $Plan.SourceDirectories) {
+            $sourcePrefix = $sourceDirectory.TrimEnd('\') + '\'
+            $targetPrefix = $directory.TrimEnd('\') + '\'
+            if ($targetPrefix.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Destination overlaps a selected source directory: $directory"
+            }
+        }
     }
 }
 
@@ -59,9 +88,24 @@ function Get-CopyPlan {
     $pending = New-Object 'System.Collections.Generic.Stack[object]'
     $files = New-Object 'System.Collections.Generic.List[object]'
     $directories = New-Object 'System.Collections.Generic.List[string]'
+    $sourceDirectories = New-Object 'System.Collections.Generic.List[string]'
     $issues = New-Object 'System.Collections.Generic.List[string]'
+    $ancestors = @{}
     [long]$bytes = 0
     $prefix = $Source.TrimEnd('\') + '\'
+    foreach ($selectedPath in $Selection.Keys) {
+        if (-not $Selection[$selectedPath]) {
+            continue
+        }
+        $current = $selectedPath
+        while ($current) {
+            $ancestors[$current] = $true
+            if ($current -eq $Source) {
+                break
+            }
+            $current = [IO.Path]::GetDirectoryName($current)
+        }
+    }
     $pending.Push(@{ Path = $Source; Selected = $false })
     while ($pending.Count -gt 0) {
         $entry = $pending.Pop()
@@ -70,13 +114,13 @@ function Get-CopyPlan {
         if ($Selection.ContainsKey($path)) {
             $selected = $Selection[$path]
         }
-        if (-not $selected -and -not $Selection.ContainsKey($path)) {
+        if (-not $selected -and -not $ancestors.ContainsKey($path)) {
             continue
         }
         try {
             $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
             if ($item.Attributes -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Offline)) {
-                if ($selected) { $issues.Add("Skipped linked or offline item: $path") }
+                $issues.Add("Skipped linked or offline item: $path")
                 continue
             }
             $target = $Destination
@@ -85,8 +129,12 @@ function Get-CopyPlan {
                 $target = Join-Path $Destination $relative
             }
             if ($item.PSIsContainer) {
-                if ($selected) { $directories.Add($target) }
-                foreach ($child in (Get-ChildItem -LiteralPath $path -Force -ErrorAction Stop)) {
+                if ($selected) {
+                    $directories.Add($target)
+                    $sourceDirectories.Add($path)
+                }
+                $children = Get-ChildItem -LiteralPath $path -Force -ErrorAction Stop
+                foreach ($child in $children) {
                     $pending.Push(@{ Path = $child.FullName; Selected = $selected })
                 }
             }
@@ -99,7 +147,7 @@ function Get-CopyPlan {
             $issues.Add("${path}: $($_.Exception.Message)")
         }
     }
-    return [PSCustomObject]@{ Files = $files; Directories = $directories; Issues = $issues; Bytes = $bytes }
+    return [PSCustomObject]@{ Files = $files; Directories = $directories; SourceDirectories = $sourceDirectories; Issues = $issues; Bytes = $bytes }
 }
 
 
