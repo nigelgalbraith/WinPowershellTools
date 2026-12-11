@@ -4,7 +4,7 @@
     # ==================================================
 
     'TOOL_TYPE' = 'FILE MANAGEMENT'
-    'DESCRIPTION' = 'Manage files and remove duplicate files.'
+    'DESCRIPTION' = 'Copy files and remove duplicate files.'
     'CONFIG_PATH' = 'config/FileManagementConfig.json'
     'CONFIG_DOC' = 'doc/FileManagementDoc.json'
     'REQUIRES_ADMIN' = $false
@@ -31,6 +31,7 @@
 
     'CONFIG' = @{
         'DuplicateRemovalTool' = 'applications/DuplicateRemovalTool/DuplicateRemovalTool.bat'
+        'FileCopyTool' = 'applications/FileCopyTool/FileCopyTool.bat'
     }
 
 
@@ -61,6 +62,12 @@
             'Confirm' = $null
             'ExecuteState' = 'DUPLICATE_REMOVAL'
         }
+        '2' = @{
+            'Name' = 'File copy tool'
+            'Color' = 'Green'
+            'Confirm' = $null
+            'ExecuteState' = 'FILE_COPY'
+        }
         '0' = @{
             'Name' = 'Return to tool selection'
             'Color' = 'Red'
@@ -75,6 +82,15 @@
     # ==================================================
 
     'PIPELINE_STEPS' = @{
+        'OPEN_FILE_COPY_TOOL' = @{
+            'Command' = 'Start-Process'
+            'Args' = @{
+                'FilePath' = '@config.FileCopyTool'
+                'WindowStyle' = 'Minimized'
+                'Wait' = $true
+            }
+            'Output' = 'Discard'
+        }
         'OPEN_DUPLICATE_REMOVAL_TOOL' = @{
             'Command' = 'Start-Process'
             'Args' = @{
@@ -92,6 +108,9 @@
     # ==================================================
 
     'PIPELINE_STATES' = @{
+        'FILE_COPY' = @(
+            'OPEN_FILE_COPY_TOOL'
+        )
         'DUPLICATE_REMOVAL' = @(
             'OPEN_DUPLICATE_REMOVAL_TOOL'
         )

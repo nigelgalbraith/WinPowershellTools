@@ -1,0 +1,51 @@
+{
+    "window": {
+        "title": "File Copy Tool",
+        "width": 1250,
+        "height": 800,
+        "minimum_width": 1000,
+        "minimum_height": 600,
+        "start_position": "CenterScreen",
+        "window_state": "Normal"
+    },
+    "fonts": {
+        "family": "Segoe UI",
+        "normal_size": 10,
+        "heading_size": 12,
+        "heading_style": "Bold"
+    },
+    "colours": {
+        "background": "#F0F0F0",
+        "foreground": "#202020",
+        "list_background": "#FFFFFF",
+        "list_foreground": "#202020",
+        "button_background": "#E0E0E0",
+        "button_foreground": "#202020",
+        "success": "#008000",
+        "warning": "#B8860B",
+        "error": "#C00000"
+    },
+    "layout": {
+        "padding": 10,
+        "spacing": 4,
+        "button_padding": 6,
+        "button_height": 34,
+        "heading_height": 32,
+        "actions_height": 46,
+        "status_height": 28,
+        "source_width_percent": 55,
+        "destination_width_percent": 45
+    },
+    "source": {
+        "location": "%USERPROFILE%"
+    },
+    "destination": {
+        "location": ""
+    },
+    "copy": {
+        "existing_files": "Skip existing",
+        "verify_hash": false,
+        "chunk_bytes": 1048576,
+        "timer_interval_ms": 10
+    }
+}
